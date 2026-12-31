@@ -11,7 +11,7 @@
 - **命令提示符 cmd.exe**：黑底终端，支持 `help / cls / ver / whoami / hostname / date / time / echo / title / color / dir / cd / type / ipconfig / ping / tasklist / taskkill / transcode / python / transcoder / qq / cmd / exit`，带虚拟 C 盘、命令历史和异步 ping
 - **可拖动的多窗口 XP 桌面**：转码器 / QQ 2008 / 命令提示符三窗口，任务栏切换、最小化 / 最大化 / 还原 / 关闭、双击标题栏最大化、宽屏拖动标题栏移动、开始菜单、显示桌面、运行对话框、我的电脑、控制面板、注销 / 关机 / 重启 / 待机
 - **系统字体、零外部请求**：Tahoma / SimSun / 宋体 / PingFang SC / Microsoft YaHei 字体栈，不加载任何网络字体；纯前端、零依赖、可完全离线
-- **专门适配手机**：竖屏 / 横屏 / iOS Safari 软键盘弹出时的紧凑打字模式、`visualViewport` 几何跟随、`viewport-short` 兜底、首次聚焦自动全选、触摸按钮不吞 click
+- **专门适配手机**：竖屏 / 横屏都能玩；软键盘弹出时**桌面不变分辨率**（桌面尺寸、窗口和字号都不缩放、不重排，只按需整体上移让出正在输入的区域）、几何兜底、所有输入框 16px 防 iOS 自动放大、首次聚焦自动全选、触摸按钮不吞 click
 
 ![桌面截图（宽屏：QQ 2008 在左后，极简转码器在中间前景，命令提示符最小化在任务栏）](docs/desktop.png)
 
@@ -79,16 +79,18 @@
 
 ### 手机打字模式（软键盘弹出时）
 
-- 手机上点一下「打字」输入框（或 QQ / CMD 的输入框），会自动进入**紧凑打字模式**：暂时收起标题栏、状态栏和任务栏，只保留输入与结果。
-  - 转码器：顶部「打字：」+「完成」，下方「结果：」+「复制结果」，两个输入框各占约一半屏幕。
-  - QQ 2008：只保留聊天记录 + 输入框 +「发送」+「收起」。
-  - 命令提示符：黑色终端铺满屏幕 + 右上角「收起」。
+- **画面不变分辨率**：手机弹出软键盘时，XP 桌面保持完整的布局尺寸（壁纸、窗口、字号、任务栏位置都不缩放、不重排），键盘只是盖在桌面下方。JS 只按需把整张桌面向上平移，让正在输入的那块区域（转码器的「打字」框、QQ 的输入行、CMD 的输入行）刚好露在键盘上方——就像网页往下滚了一点，而不是换了一块小屏。
+  - 转码器：输入框本来就在屏幕上半部分，通常完全不用平移；标题栏、输入框保持原样，键盘会盖住结果框的下半部分（输出从第一行开始显示，短文本照样能看到），收起键盘就恢复整屏。
+  - QQ 2008 / 命令提示符：输入行在窗口底部，桌面会跟着向上平移，标题栏滑出屏幕上方，输入行停在键盘上沿；输出变多、清屏时平移量会自动重算。
+- **辅助按钮**：进入键盘模式时，转码器输入框和结果框标题旁会出现「完成」「复制结果」，QQ 输入行旁显示「发送」「收起」（暂时隐藏「抖动」），CMD 右上角悬浮「收起」；键盘收起后这些按钮自动隐藏，布局尺寸不变。
 - 第一次点进「打字」框会**自动全选原有内容**（预置示例 / 上一条 QQ 消息 / 上次的文字），直接打字就会整段替换；想修改局部时再点一下输入框即可定位光标。
-- 转码器：结果实时更新；按软键盘的「完成 / 回车」或点「完成」收起键盘并回到完整 XP 窗口（`Shift+Enter` 仍可换行）。横屏 / 可用高度很小时，「打字 / 结果」自动变成左右两栏。
+- 转码器：结果实时更新；按软键盘的「完成 / 回车」或点「完成」收起键盘（`Shift+Enter` 仍可换行）。CMD 输入框按 `Esc` 也可以收起键盘。
 - 「完成 / 收起 / 复制结果 / 发送」按钮在触摸时不会取消 `pointerdown`（iOS WebKit 上取消触摸 `pointerdown` 会吞掉 `click`），而是用 `mousedown.preventDefault()` 保住输入框焦点，触摸和鼠标点击都正常。
-- 键盘几何：固定层 `.desktop` 的 `height` 和 `top` 实时取自 `visualViewport.height` / `visualViewport.offsetTop`（`--app-h` / `--app-top`），并在聚焦后的键盘动画期间用 rAF 连续跟随。这样 iOS Safari 只缩小 / 平移 visual viewport 时，标题栏不会再被顶出屏幕，底部也不会留一大条空白。若检测到 layout viewport 与 visual viewport 的高度差（iOS 键盘弹出）还会自动加上 `viewport-short` 兜底类。
+- **防止 iOS 自动放大**：iOS Safari 聚焦字号小于 16px 的输入框时会把整个页面放大（看起来就像换了分辨率）。竖屏、横屏、CMD 输入行、运行对话框输入框全部保持 16px；视口 meta 使用 `interactive-widget=overlays-content`，Android Chrome 也不会因为键盘压缩布局高度。
+- 键盘几何：`.desktop` 的高度锁定为键盘弹出前的完整高度（`--app-full`，键盘收起动画期间不会抖动），`--app-top` 镜像 `visualViewport.offsetTop` 用来抵消 iOS Safari 自己的平移；`--kb-shift` 由当前输入区域的位置和 `visualViewport.height` 实时计算。聚焦后的键盘动画期间用 rAF 连续跟随 950ms。如果 focus 事件丢时序，只要「完整高度 − visual viewport 高度 > 90」且焦点在输入框上，也会自动进入键盘模式。
+- CMD 提示符在窄屏上会缩写成 `C:\…\Administrator>` 并保持 16px，输入行放不下时自动换到下一行，不会让终端横向滚动。
 
-![手机打字模式（软键盘高度下的紧凑布局）](docs/mobile-typing.png)
+![手机软键盘弹出时（只把桌面按需上移，尺寸和布局不变；图中为键盘上方可见区域）](docs/mobile-typing.png)
 
 ### XP 桌面彩蛋
 
@@ -229,9 +231,9 @@ smartfix.test.cjs  ALL PASSED：7 项测试全部通过
 另外做过浏览器端测试（Playwright + Chrome 与 WebKit，HTTP 与 file:// 单文件离线）：
 
 - 桌面 1440×900 / 1024×768：初始构图（QQ 在左后、极简转码器在前、cmd 最小化在任务栏）、初始双消息 transcript 正常还原；系统菜单全部菜单项（复制 / 送回 / 清空 / 示例 / 三种模式 ✓ / 说明 / 关于 / 最小化 / 最大化 / 关闭）、键盘 ↑↓ 与 Esc；三任务切换；cmd 全部命令（help / dir / cd / type / transcode / ping / color / tasklist / taskkill / exit / 历史）；窗口拖拽与边界限制、双击标题栏最大化 / 还原、关闭确认、显示桌面与桌面图标、运行对话框（cmd / qq / 转码器 / notepad / iexplore / 空 / 未知）、注销与关机重启；QQ 预设与自发消息点击送修、抖动、QQ 秀、最大化还原。
-- 手机 Chrome 390×844 / 320×700 / 横屏 844×390：初始极简布局、三任务按钮不溢出；转码器 / QQ / cmd 的紧凑打字模式、自动全选、实时结果、完成 / 复制结果 / 发送 / 收起、回车收起；模拟 iOS 键盘 `visualViewport`（390×404、offsetTop 120、恢复）验证 `--app-h` / `--app-top` 与 `viewport-short`。
+- 手机 Chrome 390×844 / 320×700 / 横屏 844×390：初始极简布局、三任务按钮不溢出；转码器 / QQ / cmd 的键盘模式、自动全选、实时结果、完成 / 复制结果 / 发送 / 收起、回车 / Esc 收起；模拟 iOS 键盘 `visualViewport`（键盘高 336 / 300 / 200、offsetTop 0 / 60 / 120 / 150 / 180 / 200、恢复）验证桌面尺寸始终等于完整高度、`--app-top` / `--kb-shift` 正确、输入区域与辅助按钮始终在键盘上方；所有文本输入（含横屏与运行对话框）计算字号均为 16px。
 - WebKit（iPhone 尺寸）：上述手机主流程（打字模式、复制、QQ 发送与点击修复、cmd 命令与收起）全部通过。
-- Chrome 与 WebKit 在 `file://` 下直接打开 `dist/zhuanmaqi-xp.html` 均正常，无 JS 报错。真机 iOS Safari 的软键盘动画无法在无头浏览器里完全模拟，但 `visualViewport.height` + `offsetTop` 的固定层镜像与 950ms rAF 跟随已按 WebKit 推荐方案实现，并保留 `viewport-short` 几何兜底。
+- Chrome 与 WebKit 在 `file://` 下直接打开 `dist/zhuanmaqi-xp.html` 均正常，无 JS 报错。真机 iOS Safari 的软键盘动画无法在无头浏览器里完全模拟，但 `visualViewport.height` / `offsetTop` 的 rAF 连续跟随（950ms）与「完整高度 − visual viewport 高度 > 90」的兜底已按 WebKit 推荐方案实现，且不再改变桌面尺寸。
 
 ## 部署（GitHub Pages）
 

@@ -2,7 +2,7 @@
    转码器 · Windows XP 怀旧桌面（v3）— UI 逻辑
    - 极简转码器（打字 / 结果 / 码表），其他功能收进标题栏系统菜单
    - 多窗口：转码器 / QQ 2008 + QQ 秀 / 命令提示符 cmd.exe
-   - 手机软键盘紧凑打字模式（visualViewport 跟随 + 自动全选）
+   - 手机软键盘：桌面不变分辨率，只按需上移让出输入框（visualViewport 跟随 + 自动全选）
    ============================================================ */
 (function () {
   'use strict';
@@ -1166,7 +1166,7 @@
             <li>「复制结果」后发给朋友，看谁先修出来；电脑上按 Ctrl+Enter 也能复制。</li>
             <li>桌面上还有 <b>QQ 2008</b> 和<b>命令提示符</b>：QQ 里点任意一条乱码消息，会把「名字 + 乱码」整段送进转码器修好；「抖动」会让窗口晃一下。</li>
             <li>命令提示符里输入 <code>help</code> 看全部命令，试试 <code>dir</code>、<code>cd Desktop</code>、<code>type readme.txt</code>、<code>transcode 你好</code>、<code>ping</code>、<code>color 0a</code>、<code>taskkill /im qq.exe</code>。</li>
-            <li>宽屏下可以拖动标题栏移动窗口、点任务栏切换、双击标题栏最大化；手机上会自动收起标题栏和任务栏，把屏幕留给输入框和结果。</li>
+            <li>宽屏下可以拖动标题栏移动窗口、点任务栏切换、双击标题栏最大化；手机弹出软键盘时桌面尺寸和窗口都不会变，只会把正在输入的地方顶到键盘上方，并显示「完成 / 复制结果 / 收起」。</li>
           </ul>
           <h4>小秘密</h4>
           <ul>
@@ -1835,10 +1835,28 @@
     line.textContent = text == null ? '' : String(text);
     cmdOutput.appendChild(line);
     cmdScreen.scrollTop = cmdScreen.scrollHeight;
+    // 输出变多会把输入行往下推（或清屏后往上跳）：手机键盘模式下重新计算桌面要平移多少
+    if (state.typing === 'cmd') scheduleViewportSync();
+  }
+
+  // 手机上提示符太长会把输入行挤出屏幕（还会让终端横向滚动），所以只在窄屏缩写为 C:\…\目录>
+  function cmdPromptText() {
+    let text = cmdCwd + '>';
+    if (isCompactTypingLayout() && text.length > 24) {
+      const parts = cmdCwd.split('\\');
+      if (parts.length > 2) {
+        const drive = parts[0];
+        let last = parts[parts.length - 1] || parts[parts.length - 2] || '';
+        if (last.length > 18) last = last.slice(0, 16) + '…';
+        text = drive + '\\…\\' + last + '>';
+      }
+    }
+    return text;
   }
 
   function cmdUpdatePrompt() {
-    cmdPrompt.textContent = cmdCwd + '>';
+    const text = cmdPromptText();
+    if (cmdPrompt.textContent !== text) cmdPrompt.textContent = text;
   }
 
   function initCmd() {
@@ -2109,34 +2127,85 @@
 
   /* ------------------------------------------------------------
      Viewport (mobile keyboard / dynamic toolbars)
+     软键盘弹出时桌面「不变分辨率」：
+     - .desktop 的高度锁定为键盘弹出前的完整高度（--app-full），窗口、字号和布局一律不缩放、不重排；
+     - 键盘只是盖在桌面上；JS 只按需把整张桌面向上平移 --kb-shift，让正在输入的区域露在键盘上方；
+     - --app-top 镜像 visualViewport.offsetTop，抵消 iOS Safari 自己的平移；
+     - 聚焦时仍显示「完成 / 复制结果 / 收起」辅助按钮。
      ------------------------------------------------------------ */
 
   let viewportRaf = 0;
   let viewportBurstUntil = 0;
   let viewportBurstRaf = 0;
+  let fullHeight = 0;            // 键盘弹出前的完整布局高度（px）
+  let fullHeightLockUntil = 0;   // 键盘收起动画期间暂不更新，避免桌面高度抖动
+  let lastInnerWidth = 0;
 
   function isCompactTypingLayout() {
-    // 和 CSS 里的紧凑打字模式断点保持一致
+    // 和 CSS 里的手机 / 横屏手机断点保持一致
     return window.matchMedia('(max-width: 720px), (max-height: 560px) and (orientation: landscape)').matches;
+  }
+
+  function updateFullHeight(force) {
+    const w = window.innerWidth;
+    const rotated = w > 0 && w !== lastInnerWidth;
+    if (!force && !rotated && (state.typing || performance.now() < fullHeightLockUntil)) return;
+    const h = window.innerHeight;
+    if (h && h > 0) fullHeight = h;
+    if (w > 0) lastInnerWidth = w;
+    if (fullHeight > 0) {
+      document.documentElement.style.setProperty('--app-full', Math.round(fullHeight) + 'px');
+    }
+  }
+
+  // 找到当前焦点需要露在键盘上方的那个「区域」，算出整张桌面需要向上平移多少 px
+  function computeKeyboardShift(viewHeight) {
+    if (!state.typing || !(viewHeight > 0)) return 0;
+    let zone = null;
+    if (state.typing === 'transcoder') zone = input.closest('.pane');
+    else if (state.typing === 'qq') zone = qqInput.closest('.qq-compose');
+    else if (state.typing === 'cmd') zone = document.getElementById('cmdInputLine');
+    if (!zone) return 0;
+    const deskRect = desktop.getBoundingClientRect();
+    const zr = zone.getBoundingClientRect();
+    const zTop = zr.top - deskRect.top;
+    const zBottom = zr.bottom - deskRect.top;
+    const pad = 8;
+    const maxShift = Math.max(0, fullHeight - viewHeight);
+    let shift;
+    if (zBottom + pad <= viewHeight) {
+      shift = 0; // 输入区域本来就完全在键盘上方：桌面保持原位
+    } else if (zr.height + pad * 2 > viewHeight) {
+      shift = zTop - pad; // 输入区域比键盘上方的空间还高：贴着顶部显示（文本框内部自己滚动）
+    } else {
+      shift = zBottom + pad - viewHeight; // 刚好把输入区域底边抬到键盘上沿
+    }
+    return Math.round(Math.max(0, Math.min(shift, maxShift)));
   }
 
   function syncViewport() {
     const vv = window.visualViewport;
-    const height = vv ? vv.height : window.innerHeight;
+    const height = vv && vv.height > 0 ? vv.height : window.innerHeight;
     const top = vv ? vv.offsetTop : 0;
-    if (height && height > 0) {
-      // 固定层按「视觉视口」定位：iOS 弹出键盘时 Safari 只缩小/平移 visualViewport，
-      // 不会缩 layout viewport，所以 top 和 height 都要同步，否则标题栏会被顶出屏幕。
-      document.documentElement.style.setProperty('--app-h', Math.round(height) + 'px');
-      document.documentElement.style.setProperty('--app-top', Math.round(top) + 'px');
+    if (!fullHeight) updateFullHeight(true);
+    document.documentElement.style.setProperty('--app-h', Math.round(height) + 'px');
+    document.documentElement.style.setProperty('--app-top', Math.round(top) + 'px');
+    document.documentElement.style.setProperty('--app-full', Math.round(fullHeight) + 'px');
+
+    // 兜底：如果软键盘弹出了（完整高度与 visual viewport 出现明显差额），即使 focus 事件
+    // 丢时序，也自动进入键盘模式（只显示辅助按钮 + 按需平移，不改变桌面尺寸）。
+    if (isCompactTypingLayout() && !state.typing && fullHeight - height > 90) {
+      const active = document.activeElement;
+      const kind = active === input ? 'transcoder' : active === qqInput ? 'qq' : active === cmdInput ? 'cmd' : null;
+      if (kind) {
+        enterTypingMode(kind);
+        return;
+      }
     }
-    // 兜底：iOS 上如果软键盘弹出了（layout viewport 与 visual viewport 出现明显差额），
-    // 即使 focus 事件丢时序，也自动切入紧凑布局。
-    const inset = vv ? Math.max(0, window.innerHeight - height - top) : 0;
-    const shortViewport = isCompactTypingLayout() && inset > 90;
-    if (desktop.classList.contains('viewport-short') !== shortViewport) {
-      desktop.classList.toggle('viewport-short', shortViewport);
-    }
+
+    const shift = computeKeyboardShift(height);
+    document.documentElement.style.setProperty('--kb-shift', shift + 'px');
+    cmdUpdatePrompt();
     if (state.sysMenuOpen) positionSysMenu();
   }
 
@@ -2148,8 +2217,8 @@
     });
   }
 
-  // iOS Safari 的软键盘/地址栏在聚焦后还会继续动画几百毫秒；切换打字模式后短时间连续跟随
-  // visualViewport，避免窗口停在中间高度。
+  // iOS Safari 的软键盘/地址栏在聚焦后还会继续动画几百毫秒；进入键盘模式后短时间连续跟随
+  // visualViewport，让桌面平移停在正确位置。
   function startViewportBurst(ms) {
     viewportBurstUntil = performance.now() + (typeof ms === 'number' ? ms : 800);
     if (viewportBurstRaf) return;
@@ -2166,6 +2235,7 @@
   function enterTypingMode(kind) {
     if (!isCompactTypingLayout()) return;
     if (state.typing === kind) {
+      syncViewport();
       startViewportBurst(500);
       return;
     }
@@ -2202,9 +2272,14 @@
       return;
     }
     state.typing = null;
+    fullHeightLockUntil = performance.now() + 400;
     desktop.classList.remove('keyboard-open', 'typing-transcoder', 'typing-qq', 'typing-cmd');
     syncViewport();
     startViewportBurst(800);
+    setTimeout(() => {
+      updateFullHeight(false);
+      scheduleViewportSync();
+    }, 450);
   }
 
   // 「完成 / 收起」或按回车：让输入框失焦，软键盘随之收起
@@ -2249,8 +2324,7 @@
       return;
     }
     // 手机打字模式下，回车 / 键盘「完成」= 收起键盘回到窗口（Shift+Enter 仍可换行）
-    const compactTyping = state.typing === 'transcoder' ||
-      (desktop.classList.contains('viewport-short') && desktop.classList.contains('view-transcoder'));
+    const compactTyping = state.typing === 'transcoder';
     if (e.key === 'Enter' && !e.shiftKey && compactTyping) {
       if (e.isComposing || state.composing || e.keyCode === 229) return;
       e.preventDefault();
@@ -2346,7 +2420,7 @@
   makeDraggable(qqWindow, qqTitlebar);
   makeDraggable(cmdWindow, cmdTitlebar);
 
-  // 手机软键盘：紧凑打字模式（隐藏标题栏/任务栏等，把高度让给输入框和结果）
+  // 手机软键盘：进入键盘模式（只显示辅助按钮并按需上移桌面，不改变桌面尺寸和布局）
   document.addEventListener('focusin', (e) => {
     if (e.target === input) enterTypingMode('transcoder');
     else if (e.target === qqInput) enterTypingMode('qq');
@@ -2407,6 +2481,7 @@
         focusQuietly(cmdInput);
       }
       cmdScreen.scrollTop = cmdScreen.scrollHeight;
+      if (state.typing === 'cmd') scheduleViewportSync();
     } else if (e.key === 'ArrowUp') {
       if (!state.cmdHistory.length) return;
       e.preventDefault();
@@ -2553,10 +2628,14 @@
 
   // Viewport sync：同时监听 layout resize 和 visualViewport 的 resize/scroll（iOS 键盘会平移视觉视口）
   if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', scheduleViewportSync);
+    window.visualViewport.addEventListener('resize', () => {
+      updateFullHeight(false);
+      scheduleViewportSync();
+    });
     window.visualViewport.addEventListener('scroll', scheduleViewportSync);
   }
   window.addEventListener('resize', () => {
+    updateFullHeight(false);
     scheduleViewportSync();
     if (window.innerWidth <= 1059) clearAllGeometry();
     if (state.sysMenuOpen) positionSysMenu();
@@ -2564,7 +2643,11 @@
   window.addEventListener('scroll', scheduleViewportSync, { passive: true });
   window.addEventListener('orientationchange', () => {
     scheduleViewportSync();
-    startViewportBurst(600);
+    startViewportBurst(800);
+    setTimeout(() => {
+      updateFullHeight(false);
+      scheduleViewportSync();
+    }, 320);
   });
 
   /* ------------------------------------------------------------
@@ -2590,6 +2673,7 @@
   }
 
   function init() {
+    updateFullHeight(true);
     syncViewport();
     updateClock();
     setInterval(updateClock, 15000);
