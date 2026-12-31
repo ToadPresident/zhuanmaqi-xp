@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bundle index.html + CSS + fonts + Bliss wallpaper + JS into one portable HTML file."""
+"""Bundle index.html + CSS + Bliss wallpaper + JS into one portable HTML file."""
 from __future__ import annotations
 
 import base64
@@ -13,8 +13,6 @@ OUT = ROOT / "dist" / "zhuanmaqi-xp.html"
 
 def data_uri(path: Path) -> str:
     mime = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-    if path.suffix == ".woff2":
-        mime = "font/woff2"
     return f"data:{mime};base64,{base64.b64encode(path.read_bytes()).decode('ascii')}"
 
 
@@ -24,28 +22,18 @@ def read(path: str) -> str:
 
 def main() -> None:
     html = read("index.html")
-    fonts_css = read("assets/fonts/fonts.css")
     xp_css = read("xp.css")
     gbk_js = read("gbk.js")
     smart_js = read("smartfix.js")
     app_js = read("app.js")
     bliss = data_uri(ROOT / "assets/bliss.jpg")
 
-    # 1) CSS: inline fonts.css + xp.css
-    links = (
-        '  <link rel="stylesheet" href="assets/fonts/fonts.css">\n'
-        '  <link rel="stylesheet" href="xp.css">'
-    )
-    if links not in html:
-        raise SystemExit("Could not find stylesheet links in index.html")
-    styles = (
-        "  <style>\n/* ---- fonts (Fusion Pixel, OFL-1.1) ---- */\n"
-        + fonts_css
-        + "\n/* ---- app styles ---- */\n"
-        + xp_css
-        + "\n  </style>"
-    )
-    html = html.replace(links, styles)
+    # 1) CSS: inline xp.css (v3 uses system fonts, no webfont payload)
+    link = '  <link rel="stylesheet" href="xp.css">'
+    if link not in html:
+        raise SystemExit("Could not find stylesheet link in index.html")
+    styles = "  <style>\n" + xp_css + "\n  </style>"
+    html = html.replace(link, styles)
 
     # 2) Wallpaper image -> data URI
     old_img = 'src="assets/bliss.jpg"'

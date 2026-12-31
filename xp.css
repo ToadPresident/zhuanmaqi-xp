@@ -1,14 +1,25 @@
+/* ============================================================
+   转码器 · Windows XP 怀旧桌面（v3）
+   - 极简 1:1 转码器（打字 / 结果 / 码表）
+   - QQ 2008 + QQ 秀
+   - 命令提示符 cmd.exe
+   - 可拖动 / 可切换的多窗口 XP 桌面 + 手机紧凑打字模式
+   ============================================================ */
+
 :root {
-  --xp-blue: #0a56d8;
-  --xp-face: #ece9d8;
-  --xp-face-hi: #f8f6ee;
+  --xp-bg: #ece9d8;
+  --xp-bg-light: #f8f6ee;
   --xp-border-mid: #aca899;
-  --xp-input: #7f9db9;
-  --taskbar-h: 40px;
+  --xp-border-dark: #716f64;
+  --xp-blue: #0a56d8;
+  --xp-title-grad: linear-gradient(180deg, #4a8dff 0%, #2a66f5 7%, #2257f0 18%, #2151ee 45%, #1e4ce8 82%, #143fca 100%);
+  --xp-title-inactive: linear-gradient(180deg, #9dbff8 0%, #82a8ec 10%, #6a92de 48%, #638bd7 85%, #567fcc 100%);
+  --font-ui: Tahoma, "SimSun", "宋体", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-body: "SimSun", "宋体", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  --font-mono: Consolas, "Lucida Console", "Courier New", "SimSun", monospace;
+  --taskbar-h: 38px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --taskbar-total: calc(var(--taskbar-h) + var(--safe-b));
-  --font-pixel: "Fusion Pixel 10", "SimSun", "宋体", "PingFang SC", "Microsoft YaHei", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
-  --font-ui: "Fusion Pixel 12", "SimSun", "宋体", "PingFang SC", "Microsoft YaHei", Tahoma, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
 }
 
 *,
@@ -29,7 +40,6 @@ body {
   font-family: var(--font-ui);
   font-size: 12px;
   color: #000;
-  background: #2f6fdc;
   overflow: hidden;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -90,9 +100,9 @@ svg use {
 .wallpaper {
   position: absolute;
   inset: 0;
+  z-index: 0;
   overflow: hidden;
   background: #3d7ade;
-  z-index: 0;
 }
 
 .wallpaper-img {
@@ -109,29 +119,41 @@ svg use {
 
 .desktop-shortcuts {
   position: absolute;
-  top: 12px;
-  left: 10px;
+  top: 14px;
+  left: 12px;
   z-index: 5;
   display: none;
   flex-direction: column;
   align-items: flex-start;
-  gap: 14px;
+  gap: 8px;
+}
+
+.desktop:not(.view-desktop) .desktop-shortcuts {
+  display: none !important;
+}
+
+.desktop.view-desktop .desktop-shortcuts {
+  display: flex;
 }
 
 .shortcut {
   appearance: none;
   -webkit-appearance: none;
-  width: 84px;
-  padding: 4px 2px 4px;
+  width: 88px;
+  padding: 4px 2px;
   border: 0;
   background: transparent;
   display: none;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   cursor: pointer;
   color: #fff;
   font-family: var(--font-ui);
+}
+
+.desktop.view-desktop .shortcut {
+  display: flex;
 }
 
 .shortcut-icon {
@@ -140,7 +162,7 @@ svg use {
   display: flex;
   align-items: center;
   justify-content: center;
-  filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.42));
 }
 
 .shortcut-icon svg {
@@ -177,7 +199,7 @@ svg use {
 }
 
 /* ============================================================
-   Workspace & window
+   Workspace & window frames
    ============================================================ */
 
 .workspace {
@@ -190,28 +212,31 @@ svg use {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px 20px;
+  padding: 18px 24px;
   pointer-events: none;
 }
 
-.workspace > .xp-window {
-  pointer-events: auto;
+.desktop.view-desktop .workspace {
+  display: none !important;
 }
 
-.desktop.app-hidden .workspace {
-  display: none;
+.workspace > .xp-window,
+.workspace > .qq-window,
+.workspace > .cmd-window {
+  pointer-events: auto;
 }
 
 .xp-window {
   position: relative;
-  width: min(620px, 100%);
-  height: min(746px, 100%);
+  width: min(420px, 100%);
+  height: min(690px, 100%);
   max-height: 100%;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--xp-face);
-  border: 4px solid #0a39bd;
+  background: var(--xp-bg);
+  border: 3px solid #0a39bd;
   border-top-width: 0;
   border-radius: 8px 8px 2px 2px;
   box-shadow:
@@ -222,59 +247,93 @@ svg use {
   outline: none;
 }
 
-.xp-window.maximized {
-  position: absolute;
-  inset: 0;
-  width: auto;
-  height: auto;
-  max-height: none;
-  border-radius: 0;
-  border-top-width: 0;
+.xp-window.dragging,
+.qq-window.dragging,
+.cmd-window.dragging {
+  box-shadow:
+    inset 2px 0 0 #3a77f7,
+    inset -2px 0 0 #021b7c,
+    0 16px 32px rgba(0, 12, 50, 0.55);
 }
 
-/* Title bar */
-
-.titlebar {
+.titlebar,
+.qq-titlebar,
+.cmd-titlebar {
   flex: 0 0 auto;
-  height: 40px;
+  height: 31px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 0 5px 0 6px;
+  gap: 6px;
+  padding: 0 4px 0 4px;
   color: #fff;
-  background: linear-gradient(180deg, #4a8dff 0%, #2a66f5 7%, #2257f0 18%, #2151ee 45%, #1e4ce8 82%, #143fca 100%);
+  background: var(--xp-title-grad);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.45),
     0 1px 0 #0a2a8f;
 }
 
-.titlebar-title {
+.titlebar-title,
+.qq-titlebar-title,
+.cmd-titlebar-title {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
 }
 
-.titlebar-icon {
+.titlebar-icon,
+.qq-titlebar-icon,
+.cmd-titlebar-icon {
   flex: none;
   display: block;
-  width: 32px;
-  height: 32px;
+  width: 16px;
+  height: 16px;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.35));
 }
 
-.titlebar h1 {
+.titlebar h1,
+.qq-titlebar h2,
+.cmd-titlebar h2 {
   margin: 0;
   overflow: hidden;
   color: #fff;
-  font-family: var(--font-pixel);
-  font-size: 30px;
-  font-weight: 400;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 700;
   line-height: 1;
-  letter-spacing: 0;
+  letter-spacing: 0.2px;
   text-overflow: ellipsis;
-  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.68);
+  text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.55);
   white-space: nowrap;
+}
+
+.titlebar-menu-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 23px;
+  height: 23px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.titlebar-menu-btn:hover,
+.titlebar-menu-btn[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.32);
+}
+
+.titlebar-menu-btn:focus-visible {
+  outline: 1px dotted #fff;
+  outline-offset: -2px;
 }
 
 .window-controls {
@@ -288,8 +347,8 @@ svg use {
   appearance: none;
   -webkit-appearance: none;
   flex: none;
-  width: 22px;
-  height: 22px;
+  width: 21px;
+  height: 21px;
   padding: 0;
   display: inline-flex;
   align-items: center;
@@ -332,121 +391,156 @@ svg use {
 
 .win-glyph {
   display: block;
-  width: 12px;
-  height: 12px;
-}
-
-.win-glyph-max {
   width: 11px;
   height: 11px;
 }
 
-#maxBtn.is-max .win-glyph {
-  width: 14px;
-  height: 14px;
+.win-glyph-max {
+  width: 10px;
+  height: 10px;
 }
 
-/* Window body */
+.is-max .win-glyph {
+  width: 13px;
+  height: 13px;
+}
+
+/* ============================================================
+   1. Transcoder window (minimal 1:1)
+   ============================================================ */
 
 .window-body {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 7px 10px 6px;
-  background: var(--xp-face);
+  gap: 5px;
+  padding: 8px 10px 7px;
+  background: var(--xp-bg);
 }
 
-/* Toolbar */
+.pane {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
 
-.toolbar {
+.pane-head {
   flex: 0 0 auto;
+  min-height: 21px;
+  padding: 0 1px;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 6px;
-  padding: 1px 1px 6px;
-  border-bottom: 1px solid #aca899;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 
-.toolbar-label {
-  flex: none;
+.pane-label {
   color: #000;
-  font-family: var(--font-ui);
-  font-size: 12px;
-  line-height: 1;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.4px;
+  cursor: default;
 }
 
-.select-wrap {
-  position: relative;
-  flex: none;
-  display: inline-flex;
-  width: 108px;
-  height: 23px;
-}
-
-.xp-select {
-  appearance: none;
-  -webkit-appearance: none;
+.xp-textarea {
+  display: block;
+  flex: 1 1 auto;
   width: 100%;
-  height: 23px;
+  min-height: 58px;
   margin: 0;
-  padding: 0 20px 0 4px;
-  border: 1px solid #7f9db9;
+  padding: 6px 8px;
+  resize: none;
+  overflow: auto;
+  border: 2px solid #101010;
   border-radius: 0;
   outline: none;
   background: #fff;
   color: #000;
-  box-shadow: inset 1px 1px 1px rgba(0, 0, 0, 0.08);
+  box-shadow: none;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.55;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  -webkit-overflow-scrolling: touch;
+  user-select: text;
+  -webkit-user-select: text;
+  caret-color: #000;
+  scrollbar-color: #b6c8e4 #f2f1eb;
+  scrollbar-width: thin;
+}
+
+.xp-textarea::placeholder {
+  color: #8a8a8a;
+  opacity: 1;
+}
+
+.xp-textarea:focus {
+  border-color: #101010;
+}
+
+.xp-textarea::-webkit-scrollbar,
+.qq-log::-webkit-scrollbar,
+.dialog-body::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+
+.xp-textarea::-webkit-scrollbar-track,
+.qq-log::-webkit-scrollbar-track,
+.dialog-body::-webkit-scrollbar-track {
+  background: #f1f0ea;
+  border-left: 1px solid #d6d2c5;
+}
+
+.xp-textarea::-webkit-scrollbar-thumb,
+.qq-log::-webkit-scrollbar-thumb,
+.dialog-body::-webkit-scrollbar-thumb {
+  background: linear-gradient(90deg, #ffffff 0%, #e4edfa 30%, #b6cbe9 100%);
+  border: 1px solid #6c88b4;
+  border-radius: 0;
+  box-shadow: inset -1px -1px 0 #8fa9cf;
+}
+
+.typing-btn {
+  display: none !important;
+}
+
+.statusbar {
+  flex: 0 0 auto;
+  display: flex;
+  padding: 3px 5px 4px;
+  background: var(--xp-bg);
+}
+
+.status-pane {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding: 0 7px;
+  color: #000;
+  background: var(--xp-bg);
+  border: 1px solid;
+  border-color: #aca899 #ffffff #ffffff #aca899;
   font-family: var(--font-ui);
   font-size: 12px;
   line-height: 1;
-  cursor: pointer;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.select-wrap::after {
-  content: "";
-  position: absolute;
-  top: 1px;
-  right: 1px;
-  bottom: 1px;
-  width: 17px;
-  background: linear-gradient(180deg, #ffffff 0%, #ecebe6 48%, #d6d0c0 100%);
-  border-left: 1px solid #aca899;
-  box-shadow: inset 0 1px 0 #fff;
-  pointer-events: none;
-}
-
-.select-wrap::before {
-  content: "";
-  position: absolute;
-  top: 9px;
-  right: 6px;
-  z-index: 1;
-  width: 0;
-  height: 0;
-  border-left: 4px solid transparent;
-  border-right: 4px solid transparent;
-  border-top: 5px solid #111;
-  pointer-events: none;
-}
-
-.xp-select:focus-visible {
-  outline: 1px dotted #000;
-  outline-offset: -3px;
-}
-
-.toolbar-sep {
-  flex: none;
-  width: 1px;
-  height: 18px;
-  margin: 0 2px;
-  background: #aca899;
-  box-shadow: 1px 0 0 #fff;
-}
-
-/* XP buttons */
+/* ============================================================
+   Classic XP button (dialogs / menus / QQ / CMD)
+   ============================================================ */
 
 .xp-btn {
   appearance: none;
@@ -455,8 +549,8 @@ svg use {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  height: 23px;
-  padding: 0 9px;
+  height: 24px;
+  padding: 0 10px;
   border: 1px solid #003c74;
   border-radius: 2px;
   color: #000;
@@ -519,196 +613,521 @@ svg use {
 }
 
 .xp-btn.is-success {
-  border-color: #2f7a22;
+  border-color: #2d7a1f;
+  color: #14520c;
   box-shadow:
     inset 0 0 0 1px #fff,
-    inset 0 0 0 2px #c9edbc;
+    inset 0 0 0 2px #d7f2c9;
 }
 
-.btn-ic {
-  flex: none;
-  display: block;
-  width: 16px;
-  height: 16px;
+/* ============================================================
+   Window layout on desktop (multi-window, > 1059px)
+   ============================================================ */
+
+.qq-window {
+  position: absolute;
+  left: 14px;
+  top: 22px;
+  width: 572px;
+  height: calc(100% - 44px);
+  max-height: 668px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  pointer-events: auto;
+  background: #d9eefc;
+  border: 3px solid #0a39bd;
+  border-top-width: 0;
+  border-radius: 8px 8px 2px 2px;
+  box-shadow:
+    inset 2px 0 0 #3a77f7,
+    inset -2px 0 0 #021b7c,
+    0 10px 24px rgba(0, 12, 50, 0.45),
+    0 2px 4px rgba(0, 12, 50, 0.3);
+  outline: none;
 }
 
-.btn-example {
-  flex: none;
-  padding: 0 8px;
+.cmd-window {
+  position: absolute;
+  left: 50%;
+  top: 92px;
+  width: 540px;
+  height: 390px;
+  z-index: 1;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  pointer-events: auto;
+  background: #000;
+  border: 3px solid #0a39bd;
+  border-top-width: 0;
+  border-radius: 8px 8px 2px 2px;
+  box-shadow:
+    inset 2px 0 0 #3a77f7,
+    inset -2px 0 0 #021b7c,
+    0 10px 24px rgba(0, 12, 50, 0.5),
+    0 2px 4px rgba(0, 12, 50, 0.35);
+  outline: none;
 }
 
-/* Panes */
+.workspace > .xp-window {
+  z-index: 2;
+}
 
-.panes {
+.desktop.view-transcoder #appWindow {
+  z-index: 4;
+}
+
+.desktop.view-qq #qqWindow {
+  z-index: 4;
+}
+
+.desktop.view-cmd #cmdWindow {
+  z-index: 5;
+}
+
+.desktop.qq-closed #qqWindow,
+.desktop.transcoder-closed #appWindow,
+.desktop.cmd-closed #cmdWindow,
+.desktop.cmd-minimized #cmdWindow {
+  display: none !important;
+}
+
+.xp-window.maximized {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-height: none;
+  border-radius: 0;
+}
+
+.qq-window.maximized,
+.cmd-window.maximized {
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  height: auto;
+  max-height: none;
+  transform: none;
+  border-radius: 0;
+}
+
+.desktop.view-qq .qq-window.maximized {
+  z-index: 6;
+}
+
+.desktop.view-cmd .cmd-window.maximized {
+  z-index: 6;
+}
+
+/* Inactive titlebars & frames on wide desktops (real XP behaviour) */
+@media (min-width: 1060px) {
+  .desktop:not(.view-transcoder) #appWindow .titlebar,
+  .desktop:not(.view-qq) #qqWindow .qq-titlebar,
+  .desktop:not(.view-cmd) #cmdWindow .cmd-titlebar {
+    background: var(--xp-title-inactive);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      0 1px 0 #3e63b1;
+  }
+
+  .desktop:not(.view-transcoder) #appWindow,
+  .desktop:not(.view-qq) #qqWindow,
+  .desktop:not(.view-cmd) #cmdWindow {
+    border-color: #4f76c8;
+    box-shadow:
+      inset 2px 0 0 rgba(190, 215, 255, 0.55),
+      inset -2px 0 0 rgba(25, 50, 115, 0.5),
+      0 6px 16px rgba(0, 12, 50, 0.36);
+  }
+}
+
+/* ============================================================
+   2. QQ 2008 (pale-blue classic theme + QQ Show rail)
+   ============================================================ */
+
+.qq-body {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
-  flex-direction: column;
-  gap: 7px;
+  gap: 4px;
+  padding: 5px;
+  background: #d9eefc;
 }
 
-.pane {
-  flex: 1 1 0;
+.qq-show {
+  flex: 0 0 108px;
   min-height: 0;
   display: flex;
   flex-direction: column;
+  gap: 5px;
+}
+
+.qq-show-card {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #8bbce2;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #f5faff 0%, #e0f0fc 100%);
+  cursor: pointer;
+  text-align: center;
+}
+
+.qq-show-card:hover {
+  border-color: #4f8fd0;
+  background: #ffffff;
+}
+
+.qq-show-card:focus-visible {
+  outline: 1px dotted #003399;
+  outline-offset: -3px;
+}
+
+.qq-show-head {
+  align-self: stretch;
+  flex: none;
+  padding: 2px 5px 3px;
+  background: linear-gradient(180deg, #cbe6fa 0%, #aed7f6 100%);
+  border-bottom: 1px solid #8bbce2;
+  color: #1a4e80;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.qq-show-avatar {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 2px 26px;
+}
+
+.qq-figure {
+  display: block;
+  flex: none;
+  width: 54px;
+  height: 88px;
+  max-height: 100%;
+}
+
+.qq-figure.tall {
+  width: 58px;
+  height: 104px;
+}
+
+.qq-show-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6px;
+  color: #1d4f82;
+  font-family: var(--font-body);
+  font-size: 11px;
+  line-height: 1.35;
+  text-shadow: 0 0 3px #fff, 0 0 2px #fff;
+}
+
+.qq-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.qq-log {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 7px;
+  background: #fff;
+  border: 1px solid #8cb8dc;
+  outline: none;
+  color: #000;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.5;
+  scrollbar-color: #b6c8e4 #f2f1eb;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.qq-msg {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  margin: 0 0 6px;
+  padding: 2px 3px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: #000;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.qq-msg:last-child {
+  margin-bottom: 0;
+}
+
+.qq-msg:hover,
+.qq-msg:focus-visible {
+  background: #edf6fe;
+  outline: none;
+}
+
+.qq-msg:focus-visible {
+  box-shadow: inset 0 0 0 1px #4a7fd0;
+}
+
+.qq-msg-head {
+  display: block;
+  margin-bottom: 1px;
+  color: #0066cc;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.qq-msg-own .qq-msg-head {
+  color: #a24a12;
+}
+
+.qq-msg-text {
+  display: block;
+  padding-left: 4px;
+  color: #000;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.qq-compose {
+  flex: none;
+  display: flex;
+  align-items: center;
   gap: 3px;
 }
 
-.pane-head {
-  flex: 0 0 auto;
-  min-height: 28px;
-  padding: 0 1px;
-  display: flex;
-  align-items: center;
-}
-
-.pane-label {
-  color: #000;
-  font-family: var(--font-ui);
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: 0;
-  cursor: default;
-}
-
-.xp-textarea {
-  display: block;
+.qq-input {
   flex: 1 1 auto;
-  width: 100%;
-  min-height: 64px;
+  min-width: 0;
+  height: 27px;
   margin: 0;
-  padding: 6px 8px;
-  resize: none;
-  overflow: auto;
-  border: 2px solid #0c0c0c;
+  padding: 2px 6px;
+  border: 1px solid #8cb8dc;
   border-radius: 0;
   outline: none;
   background: #fff;
   color: #000;
   box-shadow: none;
-  font-family: var(--font-ui);
-  font-size: 24px;
-  font-weight: 400;
-  line-height: 1.38;
-  word-break: break-word;
-  overflow-wrap: anywhere;
-  -webkit-overflow-scrolling: touch;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1;
+}
+
+.qq-input:focus {
+  border-color: #4a7fd0;
+}
+
+.qq-input::placeholder {
+  color: #888;
+}
+
+.qq-compose .xp-btn {
+  flex: none;
+  height: 27px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.qq-keyboard-done-btn {
+  display: none !important;
+}
+
+/* 窗口抖动：QQ 2008 经典「窗口抖动」 */
+@keyframes qq-nudge {
+  0%, 100% { margin-left: 0; }
+  12% { margin-left: -7px; }
+  28% { margin-left: 7px; }
+  44% { margin-left: -5px; }
+  60% { margin-left: 5px; }
+  76% { margin-left: -3px; }
+  88% { margin-left: 3px; }
+}
+
+.qq-window.nudging {
+  animation: qq-nudge 0.46s linear;
+}
+
+/* ============================================================
+   3. Command Prompt (cmd.exe)
+   ============================================================ */
+
+.cmd-titlebar {
+  height: 31px;
+}
+
+.cmd-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 8px 8px;
+  background: #000;
+  color: #c0c0c0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.45;
+  cursor: text;
   user-select: text;
   -webkit-user-select: text;
-  caret-color: #000;
-  scrollbar-color: #b6c8e4 #f2f1eb;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-color: #8d8d8d #111;
   scrollbar-width: thin;
 }
 
-.xp-textarea::placeholder {
-  color: #858585;
-  opacity: 1;
+.cmd-body::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
 }
 
-.xp-textarea:focus {
-  border-color: #0c0c0c;
+.cmd-body::-webkit-scrollbar-track {
+  background: #111;
+  border-left: 1px solid #333;
 }
 
-.xp-textarea.output-area {
+.cmd-body::-webkit-scrollbar-thumb {
+  background: #c6c3b5;
+  border: 1px solid #808080;
+}
+
+.cmd-output div {
+  min-height: 1.45em;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.cmd-input-line {
+  display: flex;
+  align-items: baseline;
+  width: 100%;
+}
+
+.cmd-prompt {
+  flex: none;
+  white-space: pre;
+}
+
+.cmd-input {
+  flex: 1 1 auto;
+  min-width: 30px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  caret-color: #c0c0c0;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.cmd-kbd-done {
+  display: none !important;
+}
+
+/* ============================================================
+   System / context menu (transcoder titlebar icon)
+   ============================================================ */
+
+.xp-menu {
+  position: absolute;
+  z-index: 150;
+  width: 224px;
+  padding: 2px;
   background: #fff;
-}
-
-.xp-textarea::-webkit-scrollbar {
-  width: 15px;
-  height: 15px;
-}
-
-.xp-textarea::-webkit-scrollbar-track {
-  background: #f1f0ea;
-  border-left: 1px solid #d6d2c5;
-}
-
-.xp-textarea::-webkit-scrollbar-thumb {
-  background: linear-gradient(90deg, #ffffff 0%, #e4edfa 30%, #b6cbe9 100%);
-  border: 1px solid #6c88b4;
-  border-radius: 0;
-  box-shadow: inset -1px -1px 0 #8fa9cf;
-}
-
-.xp-textarea::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(90deg, #ffffff 0%, #d7e8ff 30%, #9fc2f2 100%);
-}
-
-.xp-textarea::-webkit-scrollbar-corner {
-  background: #f1f0ea;
-}
-
-/* Bottom actions (big pixel-font buttons, reference-style) */
-
-.actions {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.actions .xp-btn {
-  flex: 0 1 auto;
-  height: 36px;
-  padding: 0 11px;
-  border-radius: 2px;
-  gap: 0;
-  font-family: var(--font-pixel);
-  font-size: 20px;
-  font-weight: 400;
-  line-height: 1;
-}
-
-.actions .xp-btn.primary {
-  font-weight: 400;
-}
-
-.actions .btn-clear {
-  margin-left: auto;
-}
-
-.actions .btn-label {
-  display: block;
-  line-height: 1;
-}
-
-/* Status bar */
-
-.statusbar {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  padding: 2px 5px 4px;
-  background: var(--xp-face);
-}
-
-.status-pane {
-  height: 22px;
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-  padding: 0 6px;
+  border: 1px solid #0a0a0a;
+  box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.35);
   color: #000;
-  background: var(--xp-face);
-  border: 1px solid;
-  border-color: #aca899 #ffffff #ffffff #aca899;
   font-family: var(--font-ui);
   font-size: 12px;
-  line-height: 1;
-  text-overflow: ellipsis;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+
+.xp-menu-item {
+  appearance: none;
+  -webkit-appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: 4px 8px 4px 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.45;
+  text-align: left;
   white-space: nowrap;
+  cursor: pointer;
 }
 
-.status-code {
-  flex: 0 0 auto;
+.xp-menu-item:hover,
+.xp-menu-item:focus-visible {
+  outline: none;
+  background: #316ac5;
+  color: #fff;
 }
 
-.status-msg {
-  flex: 1 1 auto;
-  min-width: 0;
+.menu-check-mark {
+  flex: none;
+  width: 12px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.menu-key {
+  margin-left: auto;
+  padding-left: 12px;
+  color: #666;
+  font-size: 11px;
+}
+
+.xp-menu-item:hover .menu-key,
+.xp-menu-item:focus-visible .menu-key {
+  color: #dbe9ff;
+}
+
+.menu-sep {
+  height: 1px;
+  margin: 3px 4px;
+  background: #aca899;
 }
 
 /* ============================================================
@@ -742,7 +1161,7 @@ svg use {
   flex: 0 0 auto;
   height: 100%;
   margin: 0 4px 0 0;
-  padding: 0 19px 2px 8px;
+  padding: 0 20px 2px 8px;
   border: 0;
   border-radius: 0 13px 13px 0 / 0 16px 16px 0;
   display: flex;
@@ -754,12 +1173,12 @@ svg use {
     inset 0 1px 0 rgba(255, 255, 255, 0.55),
     inset 0 0 0 1px rgba(20, 90, 10, 0.42),
     inset -3px 0 4px rgba(0, 0, 0, 0.16);
-  font-family: var(--font-pixel);
-  font-size: 20px;
+  font-family: var(--font-ui);
+  font-size: 17px;
   font-style: italic;
-  font-weight: 400;
-  letter-spacing: 1px;
-  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.55);
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.6);
   cursor: pointer;
 }
 
@@ -794,8 +1213,6 @@ svg use {
   line-height: 1;
   padding-bottom: 2px;
 }
-
-/* Quick launch */
 
 .quick-launch {
   flex: 0 0 auto;
@@ -848,8 +1265,6 @@ svg use {
   outline-offset: -2px;
 }
 
-/* Task list */
-
 .task-list {
   flex: 1 1 auto;
   min-width: 0;
@@ -863,10 +1278,10 @@ svg use {
 .task-btn {
   appearance: none;
   -webkit-appearance: none;
-  height: 28px;
+  height: 27px;
   max-width: 190px;
   min-width: 0;
-  padding: 0 11px 0 7px;
+  padding: 0 10px 0 7px;
   border: 0;
   border-radius: 2px;
   display: flex;
@@ -879,7 +1294,7 @@ svg use {
     inset 0 0 0 1px rgba(255, 255, 255, 0.1);
   font-family: var(--font-ui);
   font-size: 12px;
-  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
   cursor: pointer;
 }
 
@@ -896,12 +1311,15 @@ svg use {
   white-space: nowrap;
 }
 
+.task-short {
+  display: none !important;
+}
+
 .task-btn:hover {
   background: rgba(255, 255, 255, 0.25);
 }
 
 .task-btn.is-active {
-  font-weight: 400;
   background: linear-gradient(180deg, #0a47ba 0%, #0d55d2 45%, #1261de 100%);
   box-shadow:
     inset 0 2px 3px rgba(0, 20, 80, 0.55),
@@ -913,15 +1331,13 @@ svg use {
   outline-offset: -3px;
 }
 
-/* Tray */
-
 .tray {
   flex: 0 0 auto;
   height: 100%;
   display: flex;
   align-items: center;
   gap: 1px;
-  padding: 0 6px 0 6px;
+  padding: 0 6px;
   background: linear-gradient(180deg, #25a8ff 0%, #15a0f5 8%, #0f88ef 20%, #0b7ae4 60%, #0a6fd8 100%);
   box-shadow:
     inset 1px 0 0 #0a54c7,
@@ -978,11 +1394,6 @@ svg use {
   background: rgba(255, 255, 255, 0.18);
 }
 
-.tray-clock:focus-visible {
-  outline: 1px dotted #fff;
-  outline-offset: -2px;
-}
-
 /* ============================================================
    Start menu
    ============================================================ */
@@ -992,7 +1403,7 @@ svg use {
   left: 3px;
   bottom: var(--taskbar-total);
   z-index: 80;
-  width: 326px;
+  width: 322px;
   max-width: calc(100vw - 6px);
   max-height: calc(var(--app-h, 100dvh) - var(--taskbar-total) - 2px);
   overflow: hidden auto;
@@ -1011,7 +1422,7 @@ svg use {
 }
 
 .sm-header {
-  height: 62px;
+  height: 58px;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -1024,8 +1435,8 @@ svg use {
 
 .sm-avatar {
   flex: none;
-  width: 48px;
-  height: 48px;
+  width: 42px;
+  height: 42px;
   overflow: hidden;
   border: 2px solid #fff;
   border-radius: 2px;
@@ -1048,17 +1459,17 @@ svg use {
 }
 
 .sm-user strong {
-  font-family: var(--font-pixel);
-  font-size: 20px;
-  font-weight: 400;
-  line-height: 1;
-  letter-spacing: 1px;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.3px;
 }
 
 .sm-user span {
-  margin-top: 5px;
+  margin-top: 4px;
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1;
   opacity: 0.85;
 }
@@ -1077,7 +1488,7 @@ svg use {
 }
 
 .sm-right {
-  flex: 0 0 102px;
+  flex: 0 0 100px;
   padding: 6px 4px;
   background: #d3e5fa;
   border-left: 1px solid #b3cdf0;
@@ -1124,9 +1535,10 @@ svg use {
   height: 32px;
 }
 
-.sm-item-main {
-  padding-top: 4px;
-  padding-bottom: 4px;
+.sm-ic-small,
+.sm-ic-small svg {
+  width: 24px;
+  height: 24px;
 }
 
 .sm-item-text {
@@ -1137,17 +1549,17 @@ svg use {
 
 .sm-item-text b {
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
 }
 
 .sm-item-text em {
-  margin-top: 2px;
+  margin-top: 1px;
   color: #666;
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: 11px;
   font-style: normal;
-  line-height: 1.1;
+  line-height: 1.15;
 }
 
 .sm-item:hover .sm-item-text em,
@@ -1254,7 +1666,7 @@ svg use {
   box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.3);
   font-family: var(--font-ui);
   font-size: 12px;
-  line-height: 1.65;
+  line-height: 1.6;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -1321,7 +1733,7 @@ svg use {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--xp-face);
+  background: var(--xp-bg);
   border: 3px solid #0a39bd;
   border-top-width: 0;
   border-radius: 7px 7px 2px 2px;
@@ -1333,7 +1745,7 @@ svg use {
 }
 
 .xp-dialog.wide {
-  width: min(528px, 100%);
+  width: min(530px, 100%);
 }
 
 .xp-dialog.shutdown {
@@ -1347,9 +1759,9 @@ svg use {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 0 5px 0 7px;
+  padding: 0 4px 0 6px;
   color: #fff;
-  background: linear-gradient(180deg, #4a8dff 0%, #2a66f5 7%, #2257f0 18%, #2151ee 45%, #1e4ce8 82%, #143fca 100%);
+  background: var(--xp-title-grad);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.45),
     0 1px 0 #0a2a8f;
@@ -1361,11 +1773,11 @@ svg use {
   align-items: center;
   gap: 6px;
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   line-height: 1;
-  letter-spacing: 0.3px;
-  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.62);
+  letter-spacing: 0.2px;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.55);
 }
 
 .dialog-title-wrap span {
@@ -1382,19 +1794,19 @@ svg use {
 }
 
 .dialog-close {
-  width: 22px;
-  height: 22px;
+  width: 21px;
+  height: 21px;
 }
 
 .dialog-body {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 12px 14px 8px;
+  padding: 13px 15px 9px;
   overflow-y: auto;
   color: #000;
-  font-family: var(--font-ui);
-  font-size: 12px;
-  line-height: 1.8;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.75;
   user-select: text;
   -webkit-user-select: text;
   scrollbar-color: #b6c8e4 #f2f1eb;
@@ -1406,16 +1818,14 @@ svg use {
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
-  padding: 6px 12px 10px;
-  background: var(--xp-face);
+  padding: 6px 12px 11px;
+  background: var(--xp-bg);
 }
 
 .dialog-actions .xp-btn {
-  min-width: 72px;
+  min-width: 76px;
   height: 25px;
 }
-
-/* Dialog rich content */
 
 .dlg-row {
   display: flex;
@@ -1446,25 +1856,20 @@ svg use {
 
 .dlg-quote {
   margin: 7px 0 2px;
-  padding: 5px 8px 6px;
+  padding: 6px 9px;
   color: #000;
   background: #fff;
-  border: 2px solid #0c0c0c;
-  font-family: var(--font-pixel);
-  font-size: 20px;
-  line-height: 1.45;
+  border: 1px solid #7f9db9;
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
   word-break: break-word;
 }
 
 .dlg-muted {
   color: #4a463b;
-  font-size: 12px;
-  line-height: 1.75;
-}
-
-.dlg-muted strong,
-.dlg-bold {
-  font-weight: 700;
+  font-size: 12.5px;
+  line-height: 1.7;
 }
 
 .help-dialog p {
@@ -1492,7 +1897,7 @@ svg use {
   padding: 6px 9px 7px;
   background: #fff;
   border: 1px solid #7f9db9;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.7;
 }
 
@@ -1502,35 +1907,35 @@ svg use {
 
 .help-example code {
   color: #000;
-  font-family: var(--font-ui);
-  font-size: 12px;
+  font-family: var(--font-body);
+  font-size: 13px;
 }
 
 .help-dialog h4 {
   margin: 10px 0 3px;
   color: #003399;
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
 }
 
 .help-dialog ul {
   margin: 3px 0 0;
-  padding-left: 17px;
+  padding-left: 18px;
 }
 
 .help-dialog li {
-  margin: 2px 0;
+  margin: 3px 0;
 }
 
 .help-dialog kbd {
-  padding: 0 3px;
+  padding: 0 4px;
   border: 1px solid #9a9686;
   border-bottom-width: 2px;
   border-radius: 2px;
   background: #fff;
   font-family: Tahoma, var(--font-ui);
-  font-size: 12px;
+  font-size: 11px;
 }
 
 /* About */
@@ -1552,11 +1957,10 @@ svg use {
 .about-head h3 {
   margin: 0;
   color: #003399;
-  font-family: var(--font-pixel);
-  font-size: 20px;
-  font-weight: 400;
+  font-family: var(--font-ui);
+  font-size: 17px;
+  font-weight: 700;
   line-height: 1.2;
-  letter-spacing: 1px;
 }
 
 .about-head p {
@@ -1570,7 +1974,7 @@ svg use {
   width: 100%;
   margin: 7px 0 6px;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
 .about-table td {
@@ -1588,7 +1992,7 @@ svg use {
   margin: 6px 0 0;
   color: #4a463b;
   font-size: 12px;
-  line-height: 1.75;
+  line-height: 1.7;
 }
 
 /* Run dialog */
@@ -1603,20 +2007,37 @@ svg use {
 .run-input {
   display: block;
   width: 100%;
-  height: 23px;
-  padding: 0 4px;
+  height: 25px;
+  padding: 0 5px;
   border: 1px solid #7f9db9;
   border-radius: 0;
   outline: none;
   background: #fff;
   color: #000;
   box-shadow: inset 1px 1px 1px rgba(0, 0, 0, 0.1);
-  font-family: var(--font-ui);
-  font-size: 12px;
+  font-family: var(--font-body);
+  font-size: 13px;
 }
 
 .run-input:focus {
   border-color: #3c6fb5;
+}
+
+/* QQ Show dialog art */
+
+.qqshow-big {
+  flex: none;
+  width: 76px;
+  height: 76px;
+  overflow: hidden;
+  border: 2px solid #0b3b8f;
+  background: #7fb9f0;
+}
+
+.qqshow-big svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 /* Control panel preview */
@@ -1642,7 +2063,7 @@ svg use {
 .cp-tab.is-active {
   position: relative;
   top: 1px;
-  background: var(--xp-face);
+  background: var(--xp-bg);
   font-weight: 700;
 }
 
@@ -1688,7 +2109,7 @@ svg use {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: -12px -14px 10px;
+  margin: -13px -15px 10px;
   padding: 8px 14px 9px;
   color: #fff;
   background: linear-gradient(180deg, #4b96ff 0%, #2475ef 55%, #0d59d6 100%);
@@ -1706,17 +2127,16 @@ svg use {
 
 .shutdown-banner strong {
   display: block;
-  font-family: var(--font-pixel);
-  font-size: 20px;
-  font-weight: 400;
-  line-height: 1;
-  letter-spacing: 1px;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
   text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.45);
 }
 
 .shutdown-banner span {
   display: block;
-  margin-top: 4px;
+  margin-top: 2px;
   font-family: var(--font-ui);
   font-size: 12px;
   line-height: 1.2;
@@ -1737,7 +2157,7 @@ svg use {
   padding: 5px 6px;
   border-radius: 0;
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: 13px;
   cursor: pointer;
 }
 
@@ -1823,10 +2243,10 @@ svg use {
 
 .power-title {
   margin: 0 0 8px;
-  font-family: var(--font-pixel);
+  font-family: var(--font-ui);
   font-size: 20px;
-  font-weight: 400;
-  line-height: 1.6;
+  font-weight: 700;
+  line-height: 1.5;
   letter-spacing: 1px;
   text-shadow: 1px 1px 0 rgba(0, 20, 80, 0.55);
 }
@@ -1835,7 +2255,7 @@ svg use {
   margin: 0;
   color: #fff;
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.8;
   opacity: 0.9;
   text-shadow: 1px 1px 0 rgba(0, 20, 80, 0.4);
@@ -1867,9 +2287,11 @@ svg use {
 }
 
 .power-screen.is-off .power-title {
-  font-size: 20px;
-  letter-spacing: 1px;
-  line-height: 1.9;
+  font-family: "SimSun", "Songti SC", "PingFang SC", var(--font-ui);
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: 1.5px;
+  line-height: 1.8;
   text-shadow: none;
 }
 
@@ -1881,8 +2303,6 @@ svg use {
 .power-screen.is-off .power-hint {
   color: #bda45f;
 }
-
-/* Welcome screen */
 
 .power-screen.is-welcome {
   background: linear-gradient(180deg, #5b97f7 0%, #3f7dea 32%, #2b66dd 62%, #1c54cb 100%);
@@ -1900,11 +2320,11 @@ svg use {
   align-items: center;
   gap: 8px;
   margin-bottom: 10px;
-  font-family: var(--font-pixel);
-  font-size: 20px;
-  font-weight: 400;
+  font-family: var(--font-ui);
+  font-size: 18px;
+  font-weight: 700;
   line-height: 1;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.3px;
   text-shadow: 1px 1px 0 rgba(0, 20, 80, 0.45);
 }
 
@@ -1916,9 +2336,9 @@ svg use {
 
 .welcome-title {
   margin: 0;
-  font-family: "Fusion Pixel 12", "SimSun", serif;
-  font-size: 48px;
-  font-weight: 400;
+  font-family: "SimSun", "Songti SC", "PingFang SC", var(--font-ui);
+  font-size: 44px;
+  font-weight: 700;
   line-height: 1.15;
   letter-spacing: 8px;
   text-indent: 8px;
@@ -1952,11 +2372,11 @@ svg use {
 }
 
 .welcome-user strong {
-  font-family: var(--font-pixel);
-  font-size: 20px;
-  font-weight: 400;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 700;
   line-height: 1;
-  letter-spacing: 1px;
+  letter-spacing: 0.5px;
   text-shadow: 1px 1px 0 rgba(0, 20, 80, 0.45);
 }
 
@@ -1969,31 +2389,74 @@ svg use {
 }
 
 /* ============================================================
-   Desktop shortcut visibility
+   Single-window mode (tablets & phones, <= 1059px)
    ============================================================ */
 
-@media (min-width: 1060px) {
-  .desktop-shortcuts {
-    display: flex;
-  }
-
-  .shortcut {
-    display: flex;
-  }
-}
-
 @media (max-width: 1059px) {
-  .desktop.app-hidden #shortcutApp {
+  .desktop.view-desktop .shortcut-computer {
+    display: none !important;
+  }
+
+  .workspace {
+    padding: 14px 18px;
+  }
+
+  .xp-window,
+  .qq-window,
+  .cmd-window {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: min(620px, 100%);
+    height: 100%;
+    max-height: none;
+    inset: auto;
+    transform: none;
+    z-index: 5;
+    border-radius: 8px 8px 2px 2px;
+    display: none;
+  }
+
+  .desktop.view-transcoder:not(.transcoder-closed) .xp-window {
     display: flex;
   }
 
-  .desktop.app-hidden #shortcutComputer {
-    display: none;
+  .desktop:not(.view-transcoder) .xp-window {
+    display: none !important;
+  }
+
+  .desktop.view-qq:not(.qq-closed) .qq-window {
+    display: flex;
+  }
+
+  .desktop.view-cmd:not(.cmd-minimized):not(.cmd-closed) .cmd-window {
+    display: flex;
+  }
+
+  .desktop.view-transcoder .qq-window,
+  .desktop.view-transcoder .cmd-window,
+  .desktop.view-qq .xp-window,
+  .desktop.view-qq .cmd-window,
+  .desktop.view-cmd .xp-window,
+  .desktop.view-cmd .qq-window {
+    display: none !important;
+  }
+
+  .xp-window.maximized,
+  .qq-window.maximized,
+  .cmd-window.maximized {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    z-index: 6;
+    border-radius: 0;
+    transform: none;
   }
 }
 
 /* ============================================================
-   Mobile / tablet (<= 720px)
+   Mobile (<= 720px)
    ============================================================ */
 
 @media (max-width: 720px) {
@@ -2005,7 +2468,9 @@ svg use {
     padding: 5px;
   }
 
-  .xp-window {
+  .xp-window,
+  .qq-window,
+  .cmd-window {
     width: 100%;
     height: 100%;
     max-height: none;
@@ -2017,18 +2482,29 @@ svg use {
       0 4px 14px rgba(0, 12, 50, 0.45);
   }
 
-  .titlebar {
-    height: 46px;
-    padding: 0 6px 0 6px;
+  .titlebar,
+  .qq-titlebar,
+  .cmd-titlebar {
+    height: 38px;
+    padding: 0 5px 0 4px;
   }
 
-  .titlebar-icon {
-    width: 32px;
-    height: 32px;
+  .titlebar-icon,
+  .qq-titlebar-icon,
+  .cmd-titlebar-icon {
+    width: 18px;
+    height: 18px;
   }
 
-  .titlebar h1 {
-    font-size: 30px;
+  .titlebar h1,
+  .qq-titlebar h2,
+  .cmd-titlebar h2 {
+    font-size: 14px;
+  }
+
+  .titlebar-menu-btn {
+    width: 25px;
+    height: 26px;
   }
 
   .window-controls {
@@ -2036,72 +2512,30 @@ svg use {
   }
 
   .win-btn {
-    width: 30px;
+    width: 28px;
     height: 28px;
     border-radius: 3px;
   }
 
   .win-glyph {
-    width: 13px;
-    height: 13px;
-  }
-
-  .win-glyph-max {
     width: 12px;
     height: 12px;
   }
 
-  #maxBtn.is-max .win-glyph {
-    width: 15px;
-    height: 15px;
+  .win-glyph-max {
+    width: 11px;
+    height: 11px;
   }
 
+  .is-max .win-glyph {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* Transcoder */
   .window-body {
-    gap: 6px;
-    padding: 6px 8px 5px;
-  }
-
-  .toolbar {
-    gap: 5px;
-    padding: 1px 0 6px;
-  }
-
-  .toolbar-label {
-    font-size: 12px;
-  }
-
-  .select-wrap {
-    width: 108px;
-    height: 34px;
-  }
-
-  .xp-select {
-    height: 34px;
-    padding: 0 24px 0 6px;
-    font-size: 12px;
-  }
-
-  .select-wrap::after {
-    width: 22px;
-  }
-
-  .select-wrap::before {
-    top: 14px;
-    right: 8px;
-    border-left-width: 5px;
-    border-right-width: 5px;
-    border-top-width: 6px;
-  }
-
-  .toolbar-sep {
-    height: 22px;
-    margin: 0 1px;
-  }
-
-  .btn-example {
-    height: 34px;
-    padding: 0 9px;
-    font-size: 12px;
+    gap: 4px;
+    padding: 7px 8px 6px;
   }
 
   .pane {
@@ -2109,77 +2543,138 @@ svg use {
   }
 
   .pane-head {
-    min-height: 27px;
+    min-height: 24px;
   }
 
   .pane-label {
-    font-size: 24px;
+    font-size: 15px;
   }
 
   .xp-textarea {
     min-height: 50px;
-    padding: 6px 8px;
+    padding: 6px 7px;
     border-width: 2px;
-    font-size: 24px;
-    line-height: 1.36;
+    font-size: 16px;
+    line-height: 1.5;
   }
 
-  .xp-textarea::-webkit-scrollbar {
+  .xp-textarea::-webkit-scrollbar,
+  .qq-log::-webkit-scrollbar,
+  .dialog-body::-webkit-scrollbar {
     width: 5px;
     height: 5px;
   }
 
-  .xp-textarea::-webkit-scrollbar-track {
+  .xp-textarea::-webkit-scrollbar-track,
+  .qq-log::-webkit-scrollbar-track,
+  .dialog-body::-webkit-scrollbar-track {
     border-left: 0;
     background: transparent;
   }
 
-  .xp-textarea::-webkit-scrollbar-thumb {
+  .xp-textarea::-webkit-scrollbar-thumb,
+  .qq-log::-webkit-scrollbar-thumb,
+  .dialog-body::-webkit-scrollbar-thumb {
     border: 0;
     background: #9fb4d4;
     box-shadow: none;
   }
 
-  .actions {
-    gap: 6px;
-  }
-
-  .actions .xp-btn {
-    height: 40px;
-    padding: 0 8px;
-    font-size: 20px;
-  }
-
-  .actions #copyBtn,
-  .actions #sendBackBtn {
-    flex: 1 1 0;
-    min-width: 0;
-  }
-
-  .actions .btn-clear {
-    flex: 0 0 auto;
-    margin-left: 0;
-    padding: 0 8px;
-  }
-
   .statusbar {
-    gap: 3px;
     padding: 2px 4px 3px;
   }
 
   .status-pane {
-    height: 23px;
-    padding: 0 5px;
-    font-size: 12px;
+    height: 24px;
+    padding: 0 7px;
+    font-size: 14px;
   }
 
-  /* Taskbar */
+  /* QQ 2008 */
+  .qq-body {
+    gap: 3px;
+    padding: 4px;
+  }
 
+  .qq-show {
+    flex-basis: 92px;
+    gap: 4px;
+  }
+
+  .qq-show-avatar {
+    padding: 3px 2px 23px;
+  }
+
+  .qq-figure {
+    width: 46px;
+    height: 74px;
+  }
+
+  .qq-figure.tall {
+    width: 50px;
+    height: 88px;
+  }
+
+  .qq-show-caption {
+    bottom: 5px;
+    font-size: 11px;
+  }
+
+  .qq-main {
+    gap: 4px;
+  }
+
+  .qq-log {
+    padding: 5px 6px;
+    font-size: 14px;
+  }
+
+  .qq-msg {
+    margin-bottom: 5px;
+  }
+
+  .qq-msg-head {
+    font-size: 13px;
+  }
+
+  .qq-msg-text {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .qq-compose {
+    gap: 3px;
+  }
+
+  .qq-input {
+    height: 36px;
+    padding: 4px 6px;
+    font-size: 16px;
+  }
+
+  .qq-compose .xp-btn {
+    height: 36px;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+
+  /* cmd.exe */
+  .cmd-titlebar {
+    height: 38px;
+  }
+
+  .cmd-body {
+    padding: 6px 7px 7px;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* Taskbar with three compact task buttons */
   .start-btn {
     margin-right: 2px;
-    padding: 0 13px 2px 6px;
+    padding: 0 14px 2px 7px;
     gap: 4px;
-    font-size: 20px;
+    font-size: 16px;
   }
 
   .start-flag {
@@ -2192,15 +2687,30 @@ svg use {
   }
 
   .task-list {
-    padding: 3px;
+    gap: 3px;
+    padding: 3px 2px;
   }
 
   .task-btn {
+    flex: 0 1 auto;
+    max-width: none;
     height: 28px;
-    max-width: 150px;
-    padding: 0 8px 0 6px;
-    gap: 4px;
+    padding: 0 6px 0 5px;
+    gap: 3px;
     font-size: 12px;
+  }
+
+  .task-btn svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .task-long {
+    display: none !important;
+  }
+
+  .task-short {
+    display: inline !important;
   }
 
   .tray {
@@ -2222,33 +2732,11 @@ svg use {
     font-size: 12px;
   }
 
-  /* Shortcuts: only when the app is hidden */
-
-  .desktop-shortcuts {
-    top: 12px;
-    left: 8px;
-    display: flex;
-    gap: 10px;
-  }
-
-  .desktop .shortcut {
-    display: none;
-  }
-
-  .desktop.app-hidden #shortcutApp {
-    display: flex;
-  }
-
   /* Start menu */
-
   .start-menu {
     left: 3px;
-    width: 326px;
+    width: 318px;
     max-width: calc(100vw - 6px);
-  }
-
-  .sm-header {
-    height: 62px;
   }
 
   .sm-item {
@@ -2267,8 +2755,21 @@ svg use {
     padding: 6px 7px;
   }
 
-  /* Dialog */
+  /* System menu */
+  .xp-menu {
+    width: 238px;
+    font-size: 13px;
+  }
 
+  .xp-menu-item {
+    padding: 8px 10px 8px 8px;
+  }
+
+  .menu-key {
+    font-size: 12px;
+  }
+
+  /* Dialog */
   .overlay {
     padding: 9px;
   }
@@ -2286,22 +2787,22 @@ svg use {
 
   .dialog-titlebar {
     height: 34px;
-    padding: 0 5px 0 8px;
+    padding: 0 4px 0 7px;
   }
 
   .dialog-title-wrap {
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .dialog-close {
-    width: 30px;
+    width: 28px;
     height: 28px;
   }
 
   .dialog-body {
     padding: 12px 13px 8px;
-    font-size: 12px;
-    line-height: 1.85;
+    font-size: 14px;
+    line-height: 1.7;
   }
 
   .dialog-actions {
@@ -2310,30 +2811,15 @@ svg use {
   }
 
   .dialog-actions .xp-btn {
-    min-width: 84px;
+    min-width: 86px;
     height: 36px;
-    font-size: 12px;
-  }
-
-  .dlg-big-icon,
-  .about-icon {
-    width: 48px;
-    height: 48px;
+    font-size: 14px;
   }
 
   .run-input {
-    height: 34px;
+    height: 36px;
     padding: 0 6px;
-    font-size: 12px;
-  }
-
-  .cp-preview {
-    gap: 9px;
-  }
-
-  .cp-monitor {
-    width: 92px;
-    height: 68px;
+    font-size: 16px;
   }
 
   .shutdown-banner {
@@ -2342,7 +2828,8 @@ svg use {
   }
 
   .shutdown-option {
-    padding: 7px 6px;
+    padding: 8px 6px;
+    font-size: 14px;
   }
 
   .balloon {
@@ -2357,56 +2844,57 @@ svg use {
   }
 
   .power-title {
-    font-size: 20px;
+    font-size: 19px;
   }
 
   .welcome-title {
-    font-size: 48px;
+    font-size: 40px;
   }
 }
 
 /* Small phones */
 @media (max-width: 360px) {
-  .window-body {
-    padding: 6px 7px 5px;
+  .qq-show {
+    flex-basis: 84px;
   }
 
-  .actions .xp-btn {
-    padding: 0 5px;
-    font-size: 20px;
+  .qq-figure {
+    width: 42px;
+    height: 68px;
   }
 
-  .actions {
-    gap: 4px;
+  .qq-figure.tall {
+    width: 46px;
+    height: 80px;
   }
 
-  .toolbar {
-    gap: 4px;
+  .qq-show-caption {
+    font-size: 10.5px;
   }
 
-  .select-wrap {
-    width: 104px;
-  }
-
-  .btn-example {
-    padding: 0 7px;
-  }
-
-  .sm-right {
-    flex-basis: 98px;
+  .qq-compose .xp-btn {
+    padding: 0 6px;
+    font-size: 12px;
   }
 
   .start-btn {
     padding-right: 11px;
-    font-size: 20px;
+    font-size: 15px;
   }
 
   .task-btn {
-    max-width: 132px;
+    padding: 0 5px 0 4px;
+  }
+
+  .tray-clock {
+    padding: 5px 3px;
   }
 }
 
-/* Landscape phones: two columns for 打字 / 结果 */
+/* ============================================================
+   Landscape phones
+   ============================================================ */
+
 @media (max-height: 560px) and (orientation: landscape) {
   :root {
     --taskbar-h: 34px;
@@ -2416,102 +2904,136 @@ svg use {
     padding: 4px 6px;
   }
 
-  .xp-window {
-    height: 100%;
+  .titlebar,
+  .qq-titlebar,
+  .cmd-titlebar {
+    height: 30px;
   }
 
-  .titlebar {
-    height: 38px;
-  }
-
-  .titlebar-icon {
-    width: 32px;
-    height: 32px;
-  }
-
-  .titlebar h1 {
-    font-size: 30px;
+  .titlebar h1,
+  .qq-titlebar h2,
+  .cmd-titlebar h2 {
+    font-size: 13px;
   }
 
   .win-btn {
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 23px;
   }
 
   .window-body {
-    gap: 5px;
-    padding: 5px 8px 4px;
-  }
-
-  .toolbar {
-    padding-bottom: 5px;
-  }
-
-  .select-wrap,
-  .xp-select {
-    height: 29px;
-  }
-
-  .select-wrap::before {
-    top: 11px;
-  }
-
-  .btn-example {
-    height: 29px;
+    gap: 3px;
+    padding: 5px 9px 4px;
   }
 
   .panes {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 9px;
-  }
-
-  .pane {
-    gap: 3px;
+    gap: 8px;
   }
 
   .pane-head {
-    min-height: 26px;
+    min-height: 20px;
   }
 
   .pane-label {
-    font-size: 24px;
+    font-size: 13px;
   }
 
   .xp-textarea {
     min-height: 40px;
-    font-size: 24px;
-    line-height: 1.34;
+    padding: 4px 6px;
+    font-size: 14px;
+    line-height: 1.45;
   }
 
-  .actions .xp-btn {
-    height: 35px;
-    font-size: 20px;
+  .statusbar {
+    padding: 2px 4px 3px;
   }
 
   .status-pane {
-    height: 22px;
+    height: 21px;
+    font-size: 12px;
+  }
+
+  .qq-titlebar {
+    height: 30px;
+  }
+
+  .qq-body {
+    padding: 4px;
+  }
+
+  .qq-show {
+    flex-basis: 96px;
+    gap: 4px;
+  }
+
+  .qq-show-avatar {
+    padding: 2px 2px 21px;
+  }
+
+  .qq-figure {
+    width: 40px;
+    height: 64px;
+  }
+
+  .qq-figure.tall {
+    width: 44px;
+    height: 76px;
+  }
+
+  .qq-show-caption {
+    bottom: 3px;
+    font-size: 10.5px;
+  }
+
+  .qq-log {
+    padding: 4px 6px;
+    font-size: 12px;
+  }
+
+  .qq-msg {
+    margin-bottom: 3px;
+  }
+
+  .qq-msg-head,
+  .qq-msg-text {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .qq-input,
+  .qq-compose .xp-btn {
+    height: 25px;
+  }
+
+  .cmd-titlebar {
+    height: 30px;
+  }
+
+  .cmd-body {
+    padding: 4px 7px 5px;
+    font-size: 12.5px;
+    line-height: 1.4;
   }
 
   .start-btn {
-    padding-right: 16px;
+    padding-right: 15px;
+    font-size: 15px;
   }
 
   .task-btn {
-    height: 27px;
+    height: 25px;
   }
 
   .sm-header {
-    height: 48px;
+    height: 46px;
   }
 
   .sm-avatar {
-    width: 36px;
-    height: 36px;
-  }
-
-  .sm-user strong {
-    font-size: 20px;
+    width: 34px;
+    height: 34px;
   }
 
   .sm-body {
@@ -2555,7 +3077,7 @@ svg use {
   }
 
   .welcome-title {
-    font-size: 40px;
+    font-size: 34px;
   }
 
   .overlay {
@@ -2575,845 +3097,25 @@ svg use {
   }
 }
 
-/* Reduced motion */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
 /* ============================================================
-   QQ 2008 + multi-window desktop (appended)
+   Mobile typing mode (soft keyboard or short viewport)
+   - .keyboard-open is set on focusin inside compact layouts
+   - .viewport-short is an iOS visualViewport geometry fallback
    ============================================================ */
 
-.workspace > .xp-window {
-  z-index: 2;
-}
-
-.desktop:not(.view-desktop) .desktop-shortcuts {
-  display: none;
-}
-
-.desktop.view-desktop .workspace {
-  display: none !important;
-}
-
-.desktop.view-desktop .desktop-shortcuts {
-  display: flex;
-}
-
-.desktop.view-desktop .shortcut {
-  display: flex;
-}
-
-/* ---------- QQ 2008 window frame (desktop multi-window default) ---------- */
-
-.qq-window {
-  position: absolute;
-  left: 20px;
-  top: 16px;
-  width: 474px;
-  height: calc(100% - 32px);
-  max-height: 682px;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--xp-face);
-  border: 4px solid #0a39bd;
-  border-top-width: 0;
-  border-radius: 8px 8px 2px 2px;
-  box-shadow:
-    inset 2px 0 0 #3a77f7,
-    inset -2px 0 0 #021b7c,
-    0 10px 24px rgba(0, 12, 50, 0.5),
-    0 2px 4px rgba(0, 12, 50, 0.35);
-  outline: none;
-  pointer-events: auto;
-}
-
-.qq-window.maximized {
-  left: 0;
-  top: 0;
-  width: auto;
-  height: auto;
-  max-height: none;
-  z-index: 6;
-  border-radius: 0;
-}
-
-.qq-titlebar {
-  flex: 0 0 auto;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 5px 0 6px;
-  color: #fff;
-  background: linear-gradient(180deg, #4a8dff 0%, #2a66f5 7%, #2257f0 18%, #2151ee 45%, #1e4ce8 82%, #143fca 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    0 1px 0 #0a2a8f;
-}
-
-.qq-titlebar-title {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.qq-titlebar-icon {
-  flex: none;
-  display: block;
-  width: 32px;
-  height: 32px;
-  filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.35));
-}
-
-.qq-titlebar h2 {
-  margin: 0;
-  color: #fff;
-  font-family: var(--font-pixel);
-  font-size: 30px;
-  font-weight: 400;
-  line-height: 1;
-  letter-spacing: 0;
-  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.68);
-  white-space: nowrap;
-}
-
-.qq-title-sub {
-  align-self: center;
-  margin-left: 3px;
-  padding-left: 7px;
-  border-left: 1px solid rgba(255, 255, 255, 0.4);
-  color: #e0ecff;
-  font-family: var(--font-ui);
-  font-size: 12px;
-  line-height: 1.2;
-  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.55);
-  white-space: nowrap;
-}
-
-.desktop.view-qq .qq-window {
-  z-index: 4;
-}
-
-.desktop.view-transcoder .xp-window {
-  z-index: 4;
-}
-
-.desktop.qq-closed .qq-window {
-  display: none !important;
-}
-
-.desktop.transcoder-closed .xp-window {
-  display: none !important;
-}
-
-/* Inactive title bars on wide desktops (real XP look) */
-@media (min-width: 1060px) {
-  .desktop.view-qq .xp-window .titlebar {
-    background: linear-gradient(180deg, #9dbff8 0%, #82a8ec 10%, #6a92de 48%, #638bd7 85%, #567fcc 100%);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.35),
-      0 1px 0 #3e63b1;
-  }
-
-  .desktop.view-qq .xp-window {
-    border-color: #4f76c8;
-    box-shadow:
-      inset 2px 0 0 rgba(190, 215, 255, 0.55),
-      inset -2px 0 0 rgba(25, 50, 115, 0.5),
-      0 6px 16px rgba(0, 12, 50, 0.36);
-  }
-
-  .desktop.view-transcoder .qq-window .qq-titlebar {
-    background: linear-gradient(180deg, #9dbff8 0%, #82a8ec 10%, #6a92de 48%, #638bd7 85%, #567fcc 100%);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.35),
-      0 1px 0 #3e63b1;
-  }
-
-  .desktop.view-transcoder .qq-window {
-    border-color: #4f76c8;
-    box-shadow:
-      inset 2px 0 0 rgba(190, 215, 255, 0.55),
-      inset -2px 0 0 rgba(25, 50, 115, 0.5),
-      0 6px 16px rgba(0, 12, 50, 0.36);
-  }
-}
-
-/* ---------- QQ 2008 contents ---------- */
-
-.qq-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  background: var(--xp-face);
-}
-
-.qq-show {
-  flex: 0 0 116px;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 6px;
-  overflow: hidden;
-  background: #cfe2fa;
-  border-right: 1px solid #7f9dc8;
-  box-shadow: inset -1px 0 0 #fff;
-}
-
-.qq-show-title {
-  align-self: stretch;
-  padding: 3px 0 4px;
-  color: #0c2f75;
-  background: #fff;
-  border: 1px solid #7f9db9;
-  box-shadow: inset 1px 1px 0 #dfe9f7;
-  font-family: var(--font-ui);
-  font-size: 12px;
-  line-height: 1.1;
-  text-align: center;
-}
-
-.qq-show-card {
-  appearance: none;
-  -webkit-appearance: none;
-  flex: none;
-  width: 100%;
-  padding: 8px 4px 7px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  border: 1px solid #7f9db9;
-  border-radius: 0;
-  background: #fff;
-  box-shadow: inset 1px 1px 0 #e6eef9;
-  cursor: pointer;
-}
-
-.qq-show-card:hover {
-  border-color: #2f5fb0;
-  background: #f4f9ff;
-}
-
-.qq-show-card:focus-visible {
-  outline: 1px dotted #003399;
-  outline-offset: -4px;
-}
-
-.qq-show-figure {
-  display: block;
-  width: 64px;
-  height: 64px;
-  overflow: hidden;
-  border: 2px solid #0b3b8f;
-  background: #7fb9f0;
-}
-
-.qq-show-figure svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.qq-show-caption {
-  color: #0b2f78;
-  font-family: var(--font-ui);
-  font-size: 12px;
-  line-height: 1.4;
-  text-align: center;
-  text-decoration: underline;
-}
-
-.qq-show-strip {
-  flex: 1 1 auto;
-  min-height: 40px;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  overflow: hidden;
-  border: 1px dashed #7fa1cc;
-  background: repeating-linear-gradient(180deg, #dcecff 0 18px, #c7dcf7 18px 36px);
-  color: #0c2f75;
-  font-family: var(--font-ui);
-  font-size: 12px;
-  line-height: 1.2;
-  text-align: center;
-}
-
-.qq-show-ghost {
-  flex: none;
-  display: block;
-  width: 48px;
-  height: 48px;
-  opacity: 0.5;
-}
-
-.qq-show-strip span {
-  writing-mode: vertical-rl;
-  letter-spacing: 5px;
-}
-
-.qq-show-foot {
-  flex: none;
-  color: #27528f;
-  font-family: var(--font-ui);
-  font-size: 12px;
-  line-height: 1.1;
-}
-
-.qq-main {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 6px 7px 6px;
-  background: var(--xp-face);
-}
-
-.qq-chat-head {
-  flex: none;
-  height: 24px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 6px;
-  overflow: hidden;
-  background: #dcebff;
-  border: 1px solid #7f9db9;
-  box-shadow: inset 1px 1px 0 #f3f8ff;
-  color: #0b2f78;
-  font-family: var(--font-ui);
-  font-size: 12px;
-  line-height: 1;
-  white-space: nowrap;
-}
-
-.qq-chat-name {
-  font-weight: 700;
-}
-
-.qq-chat-status {
-  color: #1c7a1c;
-}
-
-.qq-chat-num {
-  margin-left: auto;
-  color: #3a5c94;
-}
-
-.qq-log {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 6px 7px 7px;
-  background: #fff;
-  border: 2px solid #0c0c0c;
-  outline: none;
-  box-shadow: none;
-  scrollbar-color: #b6c8e4 #f2f1eb;
-  scrollbar-width: thin;
-  -webkit-overflow-scrolling: touch;
-}
-
-.qq-log::-webkit-scrollbar {
-  width: 15px;
-  height: 15px;
-}
-
-.qq-log::-webkit-scrollbar-track {
-  background: #f1f0ea;
-  border-left: 1px solid #d6d2c5;
-}
-
-.qq-log::-webkit-scrollbar-thumb {
-  background: linear-gradient(90deg, #ffffff 0%, #e4edfa 30%, #b6cbe9 100%);
-  border: 1px solid #6c88b4;
-  border-radius: 0;
-  box-shadow: inset -1px -1px 0 #8fa9cf;
-}
-
-.qq-msg {
-  margin: 0 0 7px;
-}
-
-.qq-msg:last-child {
-  margin-bottom: 0;
-}
-
-.qq-msg-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 1px;
-  color: #000;
-  font-family: var(--font-ui);
-  font-size: 12px;
-  line-height: 1.25;
-}
-
-.qq-msg-name {
-  color: #0b3d91;
-}
-
-.qq-msg-own .qq-msg-name {
-  color: #963a00;
-}
-
-.qq-msg-time {
-  color: #4f4f4f;
-}
-
-.qq-msg-tag {
-  color: #b03020;
-}
-
-.qq-msg-text {
-  appearance: none;
-  -webkit-appearance: none;
-  display: block;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: #000;
-  font-family: var(--font-pixel);
-  font-size: 20px;
-  font-weight: 400;
-  line-height: 1.36;
-  text-align: left;
-  white-space: pre-wrap;
-  word-break: break-word;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-
-.qq-msg-text:hover,
-.qq-msg-text:focus-visible {
-  outline: 1px dotted #003399;
-  background: #dcebff;
-}
-
-.qq-msg-text:active {
-  background: #b9d6fb;
-}
-
-.qq-compose {
-  flex: none;
-  display: flex;
-  align-items: stretch;
-  gap: 5px;
-}
-
-.qq-input {
-  flex: 1 1 auto;
-  min-height: 52px;
-  height: 52px;
-  padding: 4px 6px;
-  border: 2px solid #0c0c0c;
-  border-radius: 0;
-  background: #fff;
-  font-family: var(--font-pixel);
-  font-size: 20px;
-  line-height: 1.36;
-  resize: none;
-}
-
-.qq-input::placeholder {
-  color: #7f7f7f;
-  font-family: var(--font-ui);
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-.qq-compose-side {
-  flex: none;
-  width: 62px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.qq-compose-side .xp-btn {
-  width: 100%;
-  flex: 1 1 0;
-  height: auto;
-  min-height: 0;
-  padding: 0 4px;
-  font-size: 12px;
-  line-height: 1;
-}
-
-.qq-tip {
-  flex: none;
-  color: #4a463b;
-  font-family: var(--font-ui);
-  font-size: 12px;
-  line-height: 1.45;
-}
-
-.qq-window.nudging {
-  animation: qqNudge 0.4s steps(2, end) 1;
-}
-
-@keyframes qqNudge {
-  0%, 100% { transform: translate(0, 0); }
-  12% { transform: translate(-6px, 2px); }
-  25% { transform: translate(5px, -2px); }
-  37% { transform: translate(-5px, -1px); }
-  50% { transform: translate(4px, 2px); }
-  62% { transform: translate(-3px, 1px); }
-  75% { transform: translate(2px, -1px); }
-  87% { transform: translate(-1px, 0); }
-}
-
-/* QQ Show dialog art */
-.qqshow-big {
-  flex: none;
-  width: 76px;
-  height: 76px;
-  overflow: hidden;
-  border: 2px solid #0b3b8f;
-  background: #7fb9f0;
-}
-
-.qqshow-big svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* ---------- Single-window mode for tablets & phones (<= 1059px) ---------- */
-
-@media (max-width: 1059px) {
-  .desktop.view-desktop .shortcut-computer {
-    display: none;
-  }
-
-  .qq-window {
-    position: relative;
-    left: auto;
-    top: auto;
-    width: min(620px, 100%);
-    height: 100%;
-    max-height: none;
-    inset: auto;
-    z-index: 5;
-    display: none;
-    border-radius: 8px 8px 2px 2px;
-  }
-
-  .desktop.view-qq:not(.qq-closed) .qq-window {
-    display: flex;
-  }
-
-  .desktop.view-qq .workspace > .xp-window {
-    display: none !important;
-  }
-
-  .desktop.view-transcoder .qq-window {
-    display: none !important;
-  }
-
-  .qq-window.maximized {
-    position: absolute;
-    inset: 0;
-    width: auto;
-    height: auto;
-    z-index: 6;
-    border-radius: 0;
-  }
-
-  .desktop.view-desktop .shortcut-computer {
-    display: none !important;
-  }
-}
-
-/* ---------- Small phones ---------- */
-
-@media (max-width: 720px) {
-  .qq-window {
-    border-width: 3px;
-    border-top-width: 0;
-    border-radius: 7px 7px 2px 2px;
-    box-shadow:
-      inset 0 0 0 1px rgba(120, 185, 255, 0.28),
-      0 4px 14px rgba(0, 12, 50, 0.45);
-  }
-
-  .qq-titlebar {
-    height: 46px;
-    padding: 0 6px 0 6px;
-  }
-
-  .qq-titlebar-icon {
-    width: 32px;
-    height: 32px;
-  }
-
-  .qq-titlebar h2 {
-    font-size: 30px;
-  }
-
-  .qq-title-sub {
-    display: none;
-  }
-
-  .qq-show {
-    flex-basis: 92px;
-    gap: 6px;
-    padding: 6px 5px;
-  }
-
-  .qq-show-figure {
-    width: 56px;
-    height: 56px;
-  }
-
-  .qq-show-card {
-    padding: 6px 3px 5px;
-    gap: 5px;
-  }
-
-  .qq-show-strip span {
-    letter-spacing: 3px;
-  }
-
-  .qq-main {
-    gap: 4px;
-    padding: 5px 6px 5px;
-  }
-
-  .qq-chat-head {
-    height: 27px;
-    padding: 0 5px;
-    gap: 4px;
-  }
-
-  .qq-chat-num {
-    display: none;
-  }
-
-  .qq-log {
-    padding: 5px 6px 6px;
-  }
-
-  .qq-log::-webkit-scrollbar {
-    width: 5px;
-    height: 5px;
-  }
-
-  .qq-log::-webkit-scrollbar-track {
-    border-left: 0;
-    background: transparent;
-  }
-
-  .qq-log::-webkit-scrollbar-thumb {
-    border: 0;
-    background: #9fb4d4;
-    box-shadow: none;
-  }
-
-  .qq-msg {
-    margin-bottom: 6px;
-  }
-
-  .qq-msg-text {
-    font-size: 20px;
-    line-height: 1.34;
-  }
-
-  .qq-compose {
-    gap: 4px;
-  }
-
-  .qq-input {
-    min-height: 58px;
-    height: 58px;
-    padding: 4px 5px;
-    font-size: 20px;
-    line-height: 1.32;
-  }
-
-  .qq-compose-side {
-    width: 56px;
-    gap: 4px;
-  }
-
-  .qq-compose-side .xp-btn {
-    padding: 0 3px;
-    font-size: 12px;
-  }
-
-  .qq-tip {
-    font-size: 12px;
-    line-height: 1.4;
-  }
-
-  /* Taskbar with two task buttons on a narrow screen */
-  .task-list {
-    gap: 3px;
-    padding: 3px 2px;
-  }
-
-  .task-btn {
-    flex: 0 1 auto;
-    max-width: none;
-    padding: 0 6px 0 5px;
-    gap: 4px;
-  }
-
-  .task-btn svg {
-    width: 14px;
-    height: 14px;
-  }
-}
-
-@media (max-width: 360px) {
-  .qq-show {
-    flex-basis: 84px;
-    padding: 5px 4px;
-  }
-
-  .qq-show-figure {
-    width: 52px;
-    height: 52px;
-  }
-
-  .qq-show-caption,
-  .qq-show-foot {
-    font-size: 12px;
-  }
-
-  .qq-show-strip {
-    min-height: 30px;
-  }
-
-  .qq-show-strip span {
-    letter-spacing: 2px;
-  }
-
-  .qq-main {
-    padding: 4px 5px;
-  }
-
-  .qq-compose-side {
-    width: 52px;
-  }
-
-  .task-btn {
-    padding: 0 5px 0 4px;
-    gap: 3px;
-  }
-}
-
-/* ---------- Landscape phones (single-window mode) ---------- */
-
-@media (max-height: 560px) and (orientation: landscape) {
-  .qq-window {
-    border-radius: 8px 8px 2px 2px;
-  }
-
-  .qq-show {
-    flex-basis: 100px;
-    gap: 4px;
-    padding: 4px 5px;
-  }
-
-  .qq-show-figure {
-    width: 44px;
-    height: 44px;
-  }
-
-  .qq-show-card {
-    padding: 4px 3px;
-    gap: 3px;
-  }
-
-  .qq-show-strip {
-    display: none;
-  }
-
-  .qq-main {
-    gap: 3px;
-    padding: 4px 6px;
-  }
-
-  .qq-chat-head {
-    height: 22px;
-  }
-
-  .qq-log {
-    padding: 4px 6px;
-  }
-
-  .qq-msg {
-    margin-bottom: 3px;
-  }
-
-  .qq-msg-head {
-    margin-bottom: 0;
-  }
-
-  .qq-msg-text {
-    line-height: 1.24;
-  }
-
-  .qq-input {
-    min-height: 42px;
-    height: 42px;
-    padding: 3px 5px;
-    line-height: 1.2;
-  }
-
-  .qq-compose-side {
-    width: 54px;
-    gap: 3px;
-  }
-
-  .qq-tip {
-    display: none;
-  }
-}
-
-/* ============================================================
-   Mobile typing mode when the soft keyboard is open (appended)
-   Chrome (titlebar / toolbar / taskbar / extra rails) is folded away
-   so the focused textarea and live result keep ~2x the usable height.
-   `.keyboard-open` is set from focus; `.viewport-short` is a safety net
-   driven by visualViewport geometry on iOS.
-   ============================================================ */
-
-.typing-done-btn,
-.qq-keyboard-done-btn {
+.typing-btn,
+.qq-keyboard-done-btn,
+.cmd-kbd-done {
   display: none !important;
 }
 
 @media (max-width: 720px), (max-height: 560px) and (orientation: landscape) {
   .desktop.keyboard-open .taskbar,
   .desktop.keyboard-open .balloon,
+  .desktop.keyboard-open .desktop-shortcuts,
   .desktop.viewport-short .taskbar,
-  .desktop.viewport-short .balloon {
+  .desktop.viewport-short .balloon,
+  .desktop.viewport-short .desktop-shortcuts {
     display: none !important;
   }
 
@@ -3423,13 +3125,9 @@ svg use {
     padding: 0;
   }
 
-  /* 转码器：只留「打字 / 结果」两块，标题栏、工具栏、按钮、状态栏都先收起来 */
+  /* ---- Transcoder: only 打字 / 结果 + 完成 / 复制结果 ---- */
   .desktop.keyboard-open.typing-transcoder .titlebar,
   .desktop.viewport-short.view-transcoder .titlebar,
-  .desktop.keyboard-open.typing-transcoder .toolbar,
-  .desktop.viewport-short.view-transcoder .toolbar,
-  .desktop.keyboard-open.typing-transcoder .actions,
-  .desktop.viewport-short.view-transcoder .actions,
   .desktop.keyboard-open.typing-transcoder .statusbar,
   .desktop.viewport-short.view-transcoder .statusbar {
     display: none !important;
@@ -3446,23 +3144,19 @@ svg use {
     border-radius: 0;
     box-shadow: none;
     z-index: 6;
+    display: flex !important;
   }
 
   .desktop.keyboard-open.typing-transcoder .window-body,
   .desktop.viewport-short.view-transcoder .window-body {
     gap: 4px;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
-    background: var(--xp-face);
-  }
-
-  .desktop.keyboard-open.typing-transcoder .panes,
-  .desktop.viewport-short.view-transcoder .panes {
-    gap: 4px;
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: var(--xp-bg);
   }
 
   .desktop.keyboard-open.typing-transcoder .pane,
   .desktop.viewport-short.view-transcoder .pane {
-    gap: 1px;
+    gap: 2px;
   }
 
   .desktop.keyboard-open.typing-transcoder .pane-head,
@@ -3470,15 +3164,17 @@ svg use {
     min-height: 28px;
   }
 
-  .desktop.keyboard-open.typing-transcoder .typing-done-btn,
-  .desktop.viewport-short.view-transcoder .typing-done-btn {
+  .desktop.keyboard-open.typing-transcoder .pane-label,
+  .desktop.viewport-short.view-transcoder .pane-label {
+    font-size: 15px;
+  }
+
+  .desktop.keyboard-open.typing-transcoder .typing-btn,
+  .desktop.viewport-short.view-transcoder .typing-btn {
     display: inline-flex !important;
     flex: none;
-    align-items: center;
-    justify-content: center;
-    height: 26px;
-    margin-left: auto;
-    padding: 0 12px;
+    height: 27px;
+    padding: 0 10px;
     font-family: var(--font-ui);
     font-size: 12px;
   }
@@ -3487,19 +3183,15 @@ svg use {
   .desktop.viewport-short.view-transcoder .xp-textarea {
     min-height: 40px;
     padding: 5px 7px;
-    font-size: 24px;
-    line-height: 1.3;
+    font-size: 16px;
+    line-height: 1.5;
   }
 
-  /* QQ 2008：保留聊天记录 + 输入区，收起 QQ 秀、标题栏和提示 */
+  /* ---- QQ 2008: chat log + input only ---- */
   .desktop.keyboard-open.typing-qq .qq-titlebar,
   .desktop.viewport-short.view-qq .qq-titlebar,
   .desktop.keyboard-open.typing-qq .qq-show,
-  .desktop.viewport-short.view-qq .qq-show,
-  .desktop.keyboard-open.typing-qq .qq-chat-head,
-  .desktop.viewport-short.view-qq .qq-chat-head,
-  .desktop.keyboard-open.typing-qq .qq-tip,
-  .desktop.viewport-short.view-qq .qq-tip {
+  .desktop.viewport-short.view-qq .qq-show {
     display: none !important;
   }
 
@@ -3519,34 +3211,43 @@ svg use {
 
   .desktop.keyboard-open.typing-qq .qq-body,
   .desktop.viewport-short.view-qq .qq-body {
-    flex: 1 1 auto;
-    min-height: 0;
+    padding: calc(5px + env(safe-area-inset-top, 0px)) 6px calc(5px + env(safe-area-inset-bottom, 0px));
+    gap: 0;
   }
 
   .desktop.keyboard-open.typing-qq .qq-main,
   .desktop.viewport-short.view-qq .qq-main {
     gap: 4px;
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
   }
 
   .desktop.keyboard-open.typing-qq .qq-log,
   .desktop.viewport-short.view-qq .qq-log {
-    min-height: 36px;
     padding: 5px 6px;
+    font-size: 15px;
+  }
+
+  .desktop.keyboard-open.typing-qq .qq-msg-head,
+  .desktop.viewport-short.view-qq .qq-msg-head {
+    font-size: 13px;
+  }
+
+  .desktop.keyboard-open.typing-qq .qq-msg-text,
+  .desktop.viewport-short.view-qq .qq-msg-text {
+    font-size: 15px;
+    line-height: 1.45;
   }
 
   .desktop.keyboard-open.typing-qq .qq-input,
   .desktop.viewport-short.view-qq .qq-input {
-    height: 52px;
-    min-height: 52px;
-    padding: 4px 6px;
-    font-size: 20px;
+    height: 36px;
+    font-size: 16px;
   }
 
-  .desktop.keyboard-open.typing-qq .qq-compose-side,
-  .desktop.viewport-short.view-qq .qq-compose-side {
-    width: 58px;
-    gap: 4px;
+  .desktop.keyboard-open.typing-qq .qq-compose .xp-btn,
+  .desktop.viewport-short.view-qq .qq-compose .xp-btn {
+    height: 36px;
+    padding: 0 9px;
+    font-size: 13px;
   }
 
   .desktop.keyboard-open.typing-qq .qq-nudge-btn,
@@ -3557,13 +3258,49 @@ svg use {
   .desktop.keyboard-open.typing-qq .qq-keyboard-done-btn,
   .desktop.viewport-short.view-qq .qq-keyboard-done-btn {
     display: inline-flex !important;
-    width: 100%;
-    flex: 1 1 0;
+  }
+
+  /* ---- Command Prompt: black terminal fills the viewport ---- */
+  .desktop.keyboard-open.typing-cmd .cmd-titlebar,
+  .desktop.viewport-short.view-cmd .cmd-titlebar {
+    display: none !important;
+  }
+
+  .desktop.keyboard-open.typing-cmd .cmd-window,
+  .desktop.viewport-short.view-cmd .cmd-window {
+    position: absolute;
+    inset: 0;
+    width: auto;
     height: auto;
-    min-height: 0;
-    padding: 0 4px;
+    max-height: none;
+    transform: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    z-index: 8;
+    display: flex !important;
+  }
+
+  .desktop.keyboard-open.typing-cmd .cmd-body,
+  .desktop.viewport-short.view-cmd .cmd-body {
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .desktop.keyboard-open.typing-cmd .cmd-kbd-done,
+  .desktop.viewport-short.view-cmd .cmd-kbd-done {
+    display: inline-flex !important;
+    position: absolute;
+    top: calc(8px + env(safe-area-inset-top, 0px));
+    right: 10px;
+    z-index: 3;
+    height: 28px;
+    margin: 0;
+    padding: 0 10px;
     font-family: var(--font-ui);
     font-size: 12px;
+    opacity: 0.92;
   }
 }
 
@@ -3571,12 +3308,5 @@ svg use {
 @media (max-width: 720px) {
   .desktop:not(.keyboard-open):not(.viewport-short) .workspace {
     padding-top: calc(5px + env(safe-area-inset-top, 0px));
-  }
-
-  .desktop.keyboard-open.typing-transcoder .window-body,
-  .desktop.viewport-short.view-transcoder .window-body,
-  .desktop.keyboard-open.typing-qq .qq-main,
-  .desktop.viewport-short.view-qq .qq-main {
-    padding-top: calc(6px + env(safe-area-inset-top, 0px));
   }
 }
