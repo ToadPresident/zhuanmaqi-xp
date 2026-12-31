@@ -193,6 +193,29 @@ smartfix.test.cjs  ALL PASSED：7 项测试全部通过
 
 另外做过浏览器端冒烟测试（Playwright + Chrome，file:// 单文件离线）：桌面 1440×900、手机 390×844 / 320×700、横屏 844×390，覆盖初始状态、双窗口切换/最小化/关闭/恢复、QQ 发送与点击修复、QQ 秀、抖动、外部乱码智能修复、复制、关机/重启及输入法高度收缩，均无 JS 报错与横向溢出。
 
+## 部署（GitHub Pages）
+
+当前线上地址：<https://toadpresident.github.io/zhuanmaqi-xp/>  
+仓库：<https://github.com/ToadPresident/zhuanmaqi-xp>（public，`main` 分支根目录，已开启 GitHub Pages，HTTPS 强制）。
+
+更新线上版本：
+
+```bash
+# 修改源码后先重新生成单文件版（如改了 index.html / app.js / xp.css / gbk.js / smartfix.js）
+python3 tools/build-standalone.py
+
+git add -A
+git commit -m "Update site"
+git push        # GitHub Pages 会自动重新构建发布，通常 30–60 秒
+```
+
+说明：
+
+- Pages 根目录直接服务 `index.html` + 本地静态资源；单文件离线版在 `https://toadpresident.github.io/zhuanmaqi-xp/dist/zhuanmaqi-xp.html`。
+- 可把仓库直接导入 Vercel / Cloudflare Pages / Netlify：不需要构建命令，输出目录留空或填 `/` 即可。
+- 绑定自定义域名：GitHub 仓库 Settings → Pages → Custom domain；然后把 `index.html` 里的 `canonical`、`og:url`、`og:image`、`twitter:image` 改成新域名并提交。
+- 页面本身不调用任何后端接口、不需要环境变量或数据库；所有转码、聊天和智能推测都在浏览器里完成。
+
 ## 素材、数据来源与版权说明
 
 - **Fusion Pixel Font（缝合像素字体）**：© TakWolf，SIL Open Font License 1.1。https://github.com/TakWolf/fusion-pixel-font （许可全文见 `assets/licenses/fusion-pixel-OFL.txt`）
