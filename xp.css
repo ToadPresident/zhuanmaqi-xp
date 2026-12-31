@@ -3566,3 +3566,17 @@ svg use {
     font-size: 12px;
   }
 }
+
+/* Safe-area top for notched phones in standalone/fullscreen mode (0 in normal Safari) */
+@media (max-width: 720px) {
+  .desktop:not(.keyboard-open):not(.viewport-short) .workspace {
+    padding-top: calc(5px + env(safe-area-inset-top, 0px));
+  }
+
+  .desktop.keyboard-open.typing-transcoder .window-body,
+  .desktop.viewport-short.view-transcoder .window-body,
+  .desktop.keyboard-open.typing-qq .qq-main,
+  .desktop.viewport-short.view-qq .qq-main {
+    padding-top: calc(6px + env(safe-area-inset-top, 0px));
+  }
+}

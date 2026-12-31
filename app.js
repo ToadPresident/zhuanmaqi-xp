@@ -1404,6 +1404,18 @@
     hideBalloon();
     syncViewport();
     startViewportBurst(950);
+
+    // 手机打字模式：第一次点进「打字」框时全选旧内容（预置示例 / 上一条消息 / 上次文字），
+    // 直接打字就会整段替换，不会和示例乱码混在一起；想修改局部时再点一下输入框即可定位光标。
+    if (kind === 'transcoder' && input.value) {
+      const selectAll = () => {
+        if (state.typing === 'transcoder' && document.activeElement === input && input.value) {
+          try { input.select(); } catch (err) { /* ignore */ }
+        }
+      };
+      selectAll();
+      requestAnimationFrame(selectAll);
+    }
   }
 
   function exitTypingMode() {
@@ -1514,16 +1526,23 @@
     }, 80);
   });
 
-  [typingDoneBtn, qqKeyboardDoneBtn].forEach((btn) => {
-    // 阻止 pointerdown 让输入框失焦：否则「完成」按钮会在 click 之前随键盘一起消失
-    btn.addEventListener('pointerdown', (e) => e.preventDefault());
+  // 让按钮点击时不抢走输入框焦点、键盘不闪退。
+  // 注意：iOS WebKit 上如果取消 touch 的 pointerdown，会连 click 一起吞掉（按钮点了没反应），
+  // 所以触摸只取消 mousedown（WebKit 实测可保住焦点且 click 照常触发），鼠标/触控笔才取消 pointerdown。
+  function keepInputFocusOnPress(btn) {
+    btn.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch') e.preventDefault();
+    });
     btn.addEventListener('mousedown', (e) => e.preventDefault());
+  }
+
+  [typingDoneBtn, qqKeyboardDoneBtn].forEach((btn) => {
+    keepInputFocusOnPress(btn);
     btn.addEventListener('click', () => finishTyping());
   });
 
   // QQ 2008: chat, QQ Show, nudge
-  qqSendBtn.addEventListener('pointerdown', (e) => e.preventDefault());
-  qqSendBtn.addEventListener('mousedown', (e) => e.preventDefault());
+  keepInputFocusOnPress(qqSendBtn);
   qqSendBtn.addEventListener('click', () => sendQQMessage());
   qqNudgeBtn.addEventListener('click', () => nudgeQQ());
   qqShowCard.addEventListener('click', () => openQQShow());
