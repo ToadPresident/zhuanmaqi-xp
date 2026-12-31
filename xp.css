@@ -21,6 +21,8 @@ html,
 body {
   height: 100%;
   margin: 0;
+  overscroll-behavior: none;
+  background: #3d7ade;
 }
 
 body {
@@ -74,7 +76,7 @@ svg use {
 .desktop {
   position: fixed;
   left: 0;
-  top: 0;
+  top: var(--app-top, 0px);
   width: 100%;
   height: 100dvh;
   height: var(--app-h, 100dvh);
@@ -3391,5 +3393,176 @@ svg use {
 
   .qq-tip {
     display: none;
+  }
+}
+
+/* ============================================================
+   Mobile typing mode when the soft keyboard is open (appended)
+   Chrome (titlebar / toolbar / taskbar / extra rails) is folded away
+   so the focused textarea and live result keep ~2x the usable height.
+   `.keyboard-open` is set from focus; `.viewport-short` is a safety net
+   driven by visualViewport geometry on iOS.
+   ============================================================ */
+
+.typing-done-btn,
+.qq-keyboard-done-btn {
+  display: none !important;
+}
+
+@media (max-width: 720px), (max-height: 560px) and (orientation: landscape) {
+  .desktop.keyboard-open .taskbar,
+  .desktop.keyboard-open .balloon,
+  .desktop.viewport-short .taskbar,
+  .desktop.viewport-short .balloon {
+    display: none !important;
+  }
+
+  .desktop.keyboard-open .workspace,
+  .desktop.viewport-short .workspace {
+    bottom: 0;
+    padding: 0;
+  }
+
+  /* 转码器：只留「打字 / 结果」两块，标题栏、工具栏、按钮、状态栏都先收起来 */
+  .desktop.keyboard-open.typing-transcoder .titlebar,
+  .desktop.viewport-short.view-transcoder .titlebar,
+  .desktop.keyboard-open.typing-transcoder .toolbar,
+  .desktop.viewport-short.view-transcoder .toolbar,
+  .desktop.keyboard-open.typing-transcoder .actions,
+  .desktop.viewport-short.view-transcoder .actions,
+  .desktop.keyboard-open.typing-transcoder .statusbar,
+  .desktop.viewport-short.view-transcoder .statusbar {
+    display: none !important;
+  }
+
+  .desktop.keyboard-open.typing-transcoder .xp-window,
+  .desktop.viewport-short.view-transcoder .xp-window {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    z-index: 6;
+  }
+
+  .desktop.keyboard-open.typing-transcoder .window-body,
+  .desktop.viewport-short.view-transcoder .window-body {
+    gap: 4px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: var(--xp-face);
+  }
+
+  .desktop.keyboard-open.typing-transcoder .panes,
+  .desktop.viewport-short.view-transcoder .panes {
+    gap: 4px;
+  }
+
+  .desktop.keyboard-open.typing-transcoder .pane,
+  .desktop.viewport-short.view-transcoder .pane {
+    gap: 1px;
+  }
+
+  .desktop.keyboard-open.typing-transcoder .pane-head,
+  .desktop.viewport-short.view-transcoder .pane-head {
+    min-height: 28px;
+  }
+
+  .desktop.keyboard-open.typing-transcoder .typing-done-btn,
+  .desktop.viewport-short.view-transcoder .typing-done-btn {
+    display: inline-flex !important;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    height: 26px;
+    margin-left: auto;
+    padding: 0 12px;
+    font-family: var(--font-ui);
+    font-size: 12px;
+  }
+
+  .desktop.keyboard-open.typing-transcoder .xp-textarea,
+  .desktop.viewport-short.view-transcoder .xp-textarea {
+    min-height: 40px;
+    padding: 5px 7px;
+    font-size: 24px;
+    line-height: 1.3;
+  }
+
+  /* QQ 2008：保留聊天记录 + 输入区，收起 QQ 秀、标题栏和提示 */
+  .desktop.keyboard-open.typing-qq .qq-titlebar,
+  .desktop.viewport-short.view-qq .qq-titlebar,
+  .desktop.keyboard-open.typing-qq .qq-show,
+  .desktop.viewport-short.view-qq .qq-show,
+  .desktop.keyboard-open.typing-qq .qq-chat-head,
+  .desktop.viewport-short.view-qq .qq-chat-head,
+  .desktop.keyboard-open.typing-qq .qq-tip,
+  .desktop.viewport-short.view-qq .qq-tip {
+    display: none !important;
+  }
+
+  .desktop.keyboard-open.typing-qq .qq-window,
+  .desktop.viewport-short.view-qq .qq-window {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    z-index: 7;
+    display: flex !important;
+  }
+
+  .desktop.keyboard-open.typing-qq .qq-body,
+  .desktop.viewport-short.view-qq .qq-body {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .desktop.keyboard-open.typing-qq .qq-main,
+  .desktop.viewport-short.view-qq .qq-main {
+    gap: 4px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .desktop.keyboard-open.typing-qq .qq-log,
+  .desktop.viewport-short.view-qq .qq-log {
+    min-height: 36px;
+    padding: 5px 6px;
+  }
+
+  .desktop.keyboard-open.typing-qq .qq-input,
+  .desktop.viewport-short.view-qq .qq-input {
+    height: 52px;
+    min-height: 52px;
+    padding: 4px 6px;
+    font-size: 20px;
+  }
+
+  .desktop.keyboard-open.typing-qq .qq-compose-side,
+  .desktop.viewport-short.view-qq .qq-compose-side {
+    width: 58px;
+    gap: 4px;
+  }
+
+  .desktop.keyboard-open.typing-qq .qq-nudge-btn,
+  .desktop.viewport-short.view-qq .qq-nudge-btn {
+    display: none !important;
+  }
+
+  .desktop.keyboard-open.typing-qq .qq-keyboard-done-btn,
+  .desktop.viewport-short.view-qq .qq-keyboard-done-btn {
+    display: inline-flex !important;
+    width: 100%;
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+    padding: 0 4px;
+    font-family: var(--font-ui);
+    font-size: 12px;
   }
 }

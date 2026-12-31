@@ -42,6 +42,8 @@
   const qqSendBtn = $('#qqSendBtn');
   const qqNudgeBtn = $('#qqNudgeBtn');
   const qqShowCard = $('#qqShowCard');
+  const typingDoneBtn = $('#typingDoneBtn');
+  const qqKeyboardDoneBtn = $('#qqKeyboardDoneBtn');
   const trayNet = $('#trayNet');
   const trayVol = $('#trayVol');
   const clockBtn = $('#clock');
@@ -73,6 +75,7 @@
     qqMaximized: false,
     composing: false,
     qqComposing: false,
+    typing: null,        // null | 'transcoder' | 'qq'（手机软键盘弹出时的紧凑打字模式）
     startOpen: false,
     statusTimer: 0,
     balloonTimer: 0,
@@ -504,6 +507,7 @@
 
   function openApp(opts) {
     const options = opts || {};
+    if (state.typing) finishTyping();
     closeStartMenu();
     hideBalloon();
     const wasOpen = state.windowState === 'open';
@@ -592,6 +596,7 @@
 
   function openQQ(opts) {
     const options = opts || {};
+    if (state.typing) finishTyping();
     closeStartMenu();
     hideBalloon();
     const wasOpen = state.qqOpen;
@@ -1285,6 +1290,7 @@
   function openQQMessageInTranscoder(index) {
     const msg = state.qqMessages[index];
     if (!msg) return;
+    if (state.typing) finishTyping();
     // Remember the exact normal original so even ambiguous garbles round-trip.
     forwardHistory.set(msg.garble, msg.normal);
     openApp();
@@ -1334,12 +1340,89 @@
      Viewport (mobile keyboard / dynamic toolbars)
      ------------------------------------------------------------ */
 
+  let viewportRaf = 0;
+  let viewportBurstUntil = 0;
+  let viewportBurstRaf = 0;
+
   function syncViewport() {
     const vv = window.visualViewport;
     const height = vv ? vv.height : window.innerHeight;
+    const top = vv ? vv.offsetTop : 0;
     if (height && height > 0) {
+      // 固定层按「视觉视口」定位：iOS 弹出键盘时 Safari 只缩小/平移 visualViewport，
+      // 不会缩 layout viewport，所以 top 和 height 都要同步，否则标题栏会被顶出屏幕。
       document.documentElement.style.setProperty('--app-h', Math.round(height) + 'px');
+      document.documentElement.style.setProperty('--app-top', Math.round(top) + 'px');
     }
+    // 兜底：iOS 上如果软键盘弹出了（layout viewport 与 visual viewport 出现明显差额），
+    // 即使 focus 事件丢时序，也自动切入紧凑布局。
+    const inset = vv ? Math.max(0, window.innerHeight - height - top) : 0;
+    const shortViewport = isCompactTypingLayout() && inset > 90;
+    if (desktop.classList.contains('viewport-short') !== shortViewport) {
+      desktop.classList.toggle('viewport-short', shortViewport);
+    }
+  }
+
+  function scheduleViewportSync() {
+    if (viewportRaf) return;
+    viewportRaf = requestAnimationFrame(() => {
+      viewportRaf = 0;
+      syncViewport();
+    });
+  }
+
+  // iOS Safari 的软键盘/地址栏在聚焦后还会继续动画几百毫秒；切换打字模式后短时间连续跟随
+  // visualViewport，避免窗口停在中间高度。
+  function startViewportBurst(ms) {
+    viewportBurstUntil = performance.now() + (typeof ms === 'number' ? ms : 800);
+    if (viewportBurstRaf) return;
+    const tick = () => {
+      viewportBurstRaf = 0;
+      syncViewport();
+      if (performance.now() < viewportBurstUntil) {
+        viewportBurstRaf = requestAnimationFrame(tick);
+      }
+    };
+    viewportBurstRaf = requestAnimationFrame(tick);
+  }
+
+  // 和 CSS 里的紧凑打字模式断点保持一致
+  function isCompactTypingLayout() {
+    return window.matchMedia('(max-width: 720px), (max-height: 560px) and (orientation: landscape)').matches;
+  }
+
+  function enterTypingMode(kind) {
+    if (!isCompactTypingLayout()) return;
+    if (state.typing === kind) {
+      startViewportBurst(500);
+      return;
+    }
+    state.typing = kind;
+    desktop.classList.add('keyboard-open');
+    desktop.classList.toggle('typing-transcoder', kind === 'transcoder');
+    desktop.classList.toggle('typing-qq', kind === 'qq');
+    hideBalloon();
+    syncViewport();
+    startViewportBurst(950);
+  }
+
+  function exitTypingMode() {
+    if (!state.typing) {
+      syncViewport();
+      return;
+    }
+    state.typing = null;
+    desktop.classList.remove('keyboard-open', 'typing-transcoder', 'typing-qq');
+    syncViewport();
+    startViewportBurst(800);
+  }
+
+  // 「完成 / 收起」或按回车：让输入框失焦，软键盘随之收起
+  function finishTyping() {
+    const active = document.activeElement;
+    if (active === input) input.blur();
+    else if (active === qqInput) qqInput.blur();
+    exitTypingMode();
   }
 
   /* ------------------------------------------------------------
@@ -1374,6 +1457,15 @@
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();
       copyOutput();
+      return;
+    }
+    // 手机打字模式下，回车 / 键盘「完成」= 收起键盘回到桌面（Shift+Enter 仍可换行）
+    const compactTyping = state.typing === 'transcoder' ||
+      (desktop.classList.contains('viewport-short') && desktop.classList.contains('view-transcoder'));
+    if (e.key === 'Enter' && !e.shiftKey && compactTyping) {
+      if (e.isComposing || state.composing || e.keyCode === 229) return;
+      e.preventDefault();
+      finishTyping();
     }
   });
 
@@ -1406,7 +1498,32 @@
     if (isFinePointer()) toggleQQMax();
   });
 
+  // 手机软键盘：紧凑打字模式（隐藏标题栏/任务栏等，把高度让给输入框和结果）
+  document.addEventListener('focusin', (e) => {
+    if (e.target === input) enterTypingMode('transcoder');
+    else if (e.target === qqInput) enterTypingMode('qq');
+  });
+  document.addEventListener('focusout', (e) => {
+    if (e.target !== input && e.target !== qqInput) return;
+    if (!state.typing) return;
+    setTimeout(() => {
+      const active = document.activeElement;
+      if (state.typing === 'transcoder' && active === input) return;
+      if (state.typing === 'qq' && active === qqInput) return;
+      exitTypingMode();
+    }, 80);
+  });
+
+  [typingDoneBtn, qqKeyboardDoneBtn].forEach((btn) => {
+    // 阻止 pointerdown 让输入框失焦：否则「完成」按钮会在 click 之前随键盘一起消失
+    btn.addEventListener('pointerdown', (e) => e.preventDefault());
+    btn.addEventListener('mousedown', (e) => e.preventDefault());
+    btn.addEventListener('click', () => finishTyping());
+  });
+
   // QQ 2008: chat, QQ Show, nudge
+  qqSendBtn.addEventListener('pointerdown', (e) => e.preventDefault());
+  qqSendBtn.addEventListener('mousedown', (e) => e.preventDefault());
   qqSendBtn.addEventListener('click', () => sendQQMessage());
   qqNudgeBtn.addEventListener('click', () => nudgeQQ());
   qqShowCard.addEventListener('click', () => openQQShow());
@@ -1527,13 +1644,17 @@
     }
   });
 
-  // Viewport sync
+  // Viewport sync：同时监听 layout resize 和 visualViewport 的 resize/scroll（iOS 键盘会平移视觉视口）
   if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', syncViewport);
-    window.visualViewport.addEventListener('scroll', syncViewport);
+    window.visualViewport.addEventListener('resize', scheduleViewportSync);
+    window.visualViewport.addEventListener('scroll', scheduleViewportSync);
   }
-  window.addEventListener('resize', syncViewport);
-  window.addEventListener('orientationchange', () => setTimeout(syncViewport, 120));
+  window.addEventListener('resize', scheduleViewportSync);
+  window.addEventListener('scroll', scheduleViewportSync, { passive: true });
+  window.addEventListener('orientationchange', () => {
+    scheduleViewportSync();
+    startViewportBurst(600);
+  });
 
   /* ------------------------------------------------------------
      Boot
